@@ -50,6 +50,20 @@ public class GestioneUtenti {
     }
 
     /**
+     * Registra un nuovo utente nel sistema.
+     *
+     * @param utente utente da registrare
+     * @return true se la registrazione è avvenuta con successo,
+     *         false altrimenti
+     */
+    public boolean registraUtente(Utente utente) {
+        if (utente == null)
+            return false;
+
+        return repoUtenti.aggiungiUtente(utente);
+    }
+
+    /**
      * Effettua l'autenticazione di un utente tramite email e password.
      *
      * <p>Ricerca l'utente nella repository attraverso l'indirizzo email
