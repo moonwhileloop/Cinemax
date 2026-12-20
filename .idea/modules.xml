@@ -2,7 +2,7 @@
 <project version="4">
   <component name="ProjectModuleManager">
     <modules>
-      <module fileurl="file://$PROJECT_DIR$/Cinemax.iml" filepath="$PROJECT_DIR$/Cinemax.iml" />
+      <module fileurl="file://$PROJECT_DIR$/cinemax.iml" filepath="$PROJECT_DIR$/cinemax.iml" />
     </modules>
   </component>
 </project>

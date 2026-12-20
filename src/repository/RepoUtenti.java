@@ -1,4 +1,3 @@
-
 package repository;
 
 import java.io.BufferedReader;
@@ -29,27 +28,40 @@ import model.Utente;
  * successivamente di ricercare e registrare nuovi utenti.</p>
  *
  * <p>Le operazioni di lettura e scrittura vengono effettuate
- * attraverso il file {@code utenti.csv}, che rappresenta
+ * attraverso il file CSV {@code utenti.csv}, che rappresenta
  * l'archivio persistente degli utenti.</p>
+ *
+ * @author Martina
+ * @version 1.0
  */
 public class RepoUtenti {
 
     private final List<Utente> utenti;
+
     private static final String FILE_UTENTI = "data/utenti.csv";
+
+    private final String fileUtenti;
 
     private static final DateTimeFormatter FORMATO_DATA =
             DateTimeFormatter.ofPattern("dd/MM/uuuu")
                     .withResolverStyle(ResolverStyle.STRICT);
 
     /**
-     * Costruisce una nuova repository degli utenti.
-     *
-     * <p>Inizializza la lista degli utenti e carica i dati
-     * presenti nel file CSV attraverso il metodo
-     * {@link #caricaUtenti()}.</p>
+     * Costruttore della repository.
+     * Utilizza il file CSV predefinito.
      */
     public RepoUtenti() {
-        utenti = new ArrayList<>();
+        this(FILE_UTENTI);
+    }
+
+    /**
+     * Costruttore della repository con percorso personalizzato.
+     *
+     * @param fileUtenti percorso del file CSV da utilizzare
+     */
+    public RepoUtenti(String fileUtenti) {
+        this.fileUtenti = fileUtenti;
+        this.utenti = new ArrayList<>();
         caricaUtenti();
     }
 
@@ -70,7 +82,7 @@ public class RepoUtenti {
      */
     private void caricaUtenti() {
 
-        File file = new File(FILE_UTENTI);
+        File file = new File(fileUtenti);
 
         if (!file.exists()) {
             System.out.println("File utenti non trovato.");
@@ -157,6 +169,7 @@ public class RepoUtenti {
 
         } catch (IOException e) {
             System.out.println("Errore durante la lettura del file utenti.");
+            e.printStackTrace();
         }
     }
 
@@ -175,9 +188,6 @@ public class RepoUtenti {
 
     /**
      * Cerca un utente nella repository tramite username.
-     *
-     * <p>Il metodo scorre la lista degli utenti e confronta
-     * lo username fornito con quello associato a ciascun utente.</p>
      *
      * @param username username dell'utente da ricercare
      * @return l'oggetto {@link Utente} corrispondente se presente,
@@ -261,7 +271,7 @@ public class RepoUtenti {
      */
     private boolean salvaUtente(Utente utente) {
 
-        File file = new File(FILE_UTENTI);
+        File file = new File(fileUtenti);
 
         if (utente == null || utente.getDataNascita() == null) {
             return false;
@@ -308,6 +318,7 @@ public class RepoUtenti {
 
         } catch (IOException e) {
             System.out.println("Errore durante il salvataggio dell'utente.");
+            e.printStackTrace();
             return false;
         }
     }

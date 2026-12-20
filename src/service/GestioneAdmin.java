@@ -6,6 +6,7 @@ import model.Ruolo;
 import repository.RepoUtenti;
 import Util.PasswordUtil;
 
+import java.util.List;
 import java.util.Scanner;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -84,6 +85,7 @@ public class GestioneAdmin {
 
                 case 3:
                     System.out.println("Visualizzazione utenti...");
+                    visualizzaUtenti();
                     break;
 
                 case 0:
@@ -184,5 +186,43 @@ public class GestioneAdmin {
             System.out.println("Registrazione non riuscita.");
             System.out.println("Email o username già utilizzati.");
         }
+    }
+
+    /**
+     * Visualizza l'elenco di tutti gli utenti registrati nel sistema.
+     *
+     * <p>Per ogni utente vengono mostrati nome, cognome, email,
+     * username e ruolo.</p>
+     */
+    private void visualizzaUtenti() {
+
+        List<Utente> utenti = repoUtenti.getUtenti();
+
+        if (utenti.isEmpty()) {
+            System.out.println("Non sono presenti utenti registrati.");
+            return;
+        }
+
+        System.out.println("\n==================== UTENTI REGISTRATI ====================");
+
+        System.out.printf("%-4s %-15s %-15s %-35s %-20s%n",
+                "ID", "NOME", "COGNOME", "EMAIL", "RUOLO");
+
+        System.out.println("------------------------------------------------------------------------------------------");
+
+        for (int i = 0; i < utenti.size(); i++) {
+
+            Utente utente = utenti.get(i);
+
+            System.out.printf("%-4d %-15s %-15s %-35s %-20s%n",
+                    i + 1,
+                    utente.getNome(),
+                    utente.getCognome(),
+                    utente.getEmail(),
+                    utente.getRuolo());
+        }
+
+        System.out.println("------------------------------------------------------------------------------------------");
+        System.out.println("Totale utenti registrati: " + utenti.size());
     }
 }
