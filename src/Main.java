@@ -1,13 +1,14 @@
-
-package model;
-
 import java.util.Scanner;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
 
+import model.Ruolo;
+import model.Utente;
+import repository.RepoProiezioni;
 import repository.RepoUtenti;
+import service.GestioneProiezioni;
 import service.GestioneUtenti;
 import Util.PasswordUtil;
 
@@ -79,6 +80,13 @@ public class Main {
 
                         case PROIEZIONISTA:
                             System.out.println("Accesso all'area proiezionista.");
+
+                            RepoProiezioni repoProiezioni = new RepoProiezioni();
+
+                            GestioneProiezioni gestioneProiezioni =
+                                    new GestioneProiezioni(repoProiezioni, scanner);
+
+                            gestioneProiezioni.avviaMenuProiezionista();
                             break;
 
                         case BIGLIETTAIO:

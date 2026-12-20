@@ -15,12 +15,15 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+
 
 /**
  * Repository responsabile della gestione delle proiezioni cinematografiche.
@@ -39,6 +42,7 @@ public class RepoProiezioni {
     private static final DateTimeFormatter FORMATO_DATA_ORA =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
+
     /**
      * Costruttore della repository.
      * Utilizza il file CSV predefinito.
@@ -46,6 +50,7 @@ public class RepoProiezioni {
     public RepoProiezioni() {
         this(FILE_PROIEZIONI);
     }
+
 
     /**
      * Costruttore della repository con percorso personalizzato.
@@ -58,6 +63,7 @@ public class RepoProiezioni {
         caricaProiezioni();
     }
 
+
     /**
      * Restituisce l'elenco delle proiezioni cinematografiche.
      *
@@ -67,10 +73,9 @@ public class RepoProiezioni {
         return new ArrayList<>(proiezioni);
     }
 
+
     /**
      * Carica le proiezioni cinematografiche dal file CSV.
-     *
-     * @throws IllegalStateException se si verifica un errore durante la lettura
      */
     private void caricaProiezioni() {
 
@@ -86,7 +91,8 @@ public class RepoProiezioni {
                 .setSkipHeaderRecord(true)
                 .get();
 
-        try (Reader reader = Files.newBufferedReader(file.toPath(), StandardCharsets.UTF_8);
+        try (Reader reader = Files.newBufferedReader(
+                file.toPath(), StandardCharsets.UTF_8);
              CSVParser parser = formato.parse(reader)) {
 
             for (CSVRecord record : parser) {
@@ -127,8 +133,9 @@ public class RepoProiezioni {
                 proiezioni.add(proiezione);
             }
 
-            System.out.println("Proiezioni caricate correttamente: "
-                    + proiezioni.size());
+            System.out.println(
+                    "Proiezioni caricate correttamente: " + proiezioni.size()
+            );
 
         } catch (IOException e) {
 
@@ -138,6 +145,7 @@ public class RepoProiezioni {
         }
     }
 
+
     /**
      * Cerca una proiezione in base al titolo del film
      * e alla data e ora di inizio.
@@ -146,7 +154,9 @@ public class RepoProiezioni {
      * @param dataOra data e ora di inizio della proiezione
      * @return la proiezione trovata oppure null se non esiste
      */
-    public Proiezioni cercaProiezione(String titolo, LocalDateTime dataOra) {
+    public Proiezioni cercaProiezione(
+            String titolo,
+            LocalDateTime dataOra) {
 
         if (titolo == null || titolo.isBlank() || dataOra == null) {
             return null;
@@ -163,6 +173,7 @@ public class RepoProiezioni {
 
         return null;
     }
+
 
     /**
      * Cerca un film tra quelli associati alle proiezioni.
@@ -186,13 +197,13 @@ public class RepoProiezioni {
         return null;
     }
 
+
     /**
      * Verifica se una nuova proiezione si sovrappone temporalmente
      * a una proiezione già presente nella repository.
      *
      * @param nuovaProiezione proiezione da verificare
-     * @param proiezioneDaEscludere proiezione da escludere dal controllo,
-     *                             oppure null se non deve essere esclusa nessuna
+     * @param proiezioneDaEscludere proiezione da escludere dal controllo
      * @return true se esiste una sovrapposizione, false altrimenti
      */
     private boolean verificaSovrapposizione(
@@ -227,6 +238,7 @@ public class RepoProiezioni {
         return false;
     }
 
+
     /**
      * Aggiunge una nuova proiezione alla repository.
      *
@@ -245,25 +257,26 @@ public class RepoProiezioni {
             return false;
         }
 
-        // Verifica che la nuova proiezione non si sovrapponga ad altre
         if (verificaSovrapposizione(proiezione, null)) {
 
-            System.out.println("La proiezione si sovrappone a un'altra proiezione già programmata.");
+            System.out.println(
+                    "La proiezione si sovrappone a un'altra proiezione già programmata."
+            );
+
             return false;
         }
 
-        // Salva prima nel CSV
         if (!salvaProiezione(proiezione)) {
             return false;
         }
 
-        // Aggiorna la lista in memoria
         proiezioni.add(proiezione);
 
         System.out.println("Proiezione aggiunta correttamente.");
 
         return true;
     }
+
 
     /**
      * Salva una proiezione nel file CSV.
@@ -277,7 +290,6 @@ public class RepoProiezioni {
 
         try {
 
-            // Verifica se il file termina con una nuova riga
             if (Files.size(percorso) > 0) {
 
                 byte[] contenuto = Files.readAllBytes(percorso);
@@ -292,24 +304,11 @@ public class RepoProiezioni {
                 }
             }
 
-            Film film = proiezione.getFilm();
-
-            String riga = String.format(
-                    Locale.US,
-                    "\"%s\",\"%s\",%s,\"%s\",%d,%d,%d,%.2f%n",
-                    proiezione.getDataEoraInizio().format(FORMATO_DATA_ORA),
-                    film.getTitolo(),
-                    film.getGenere(),
-                    film.getRegista(),
-                    film.getAnno(),
-                    film.getDurata(),
-                    film.getEtaMinima(),
-                    proiezione.getCostoBiglietto()
-            );
+            String riga = creaRigaCSV(proiezione);
 
             Files.writeString(
                     percorso,
-                    riga,
+                    riga + System.lineSeparator(),
                     StandardCharsets.UTF_8,
                     StandardOpenOption.APPEND
             );
@@ -324,6 +323,7 @@ public class RepoProiezioni {
             return false;
         }
     }
+
 
     /**
      * Riscrive il file CSV con tutte le proiezioni presenti nella lista.
@@ -340,108 +340,286 @@ public class RepoProiezioni {
                 StandardOpenOption.WRITE,
                 StandardOpenOption.TRUNCATE_EXISTING)) {
 
-            // Scrive nuovamente l'intestazione del CSV
-            writer.write("data_ora_proiezione,titolo_film,genere,regista,anno,durata_minuti,eta_minima,prezzo_biglietto");
+            writer.write(
+                    "data_ora_proiezione,titolo_film,genere,regista,anno,durata_minuti,eta_minima,prezzo_biglietto"
+            );
+
             writer.newLine();
 
             for (Proiezioni proiezione : proiezioni) {
 
-                Film film = proiezione.getFilm();
-
-                String riga = String.format(
-                        Locale.US,
-                        "\"%s\",\"%s\",%s,\"%s\",%d,%d,%d,%.2f%n",
-                        proiezione.getDataEoraInizio().format(FORMATO_DATA_ORA),
-                        film.getTitolo(),
-                        film.getGenere(),
-                        film.getRegista(),
-                        film.getAnno(),
-                        film.getDurata(),
-                        film.getEtaMinima(),
-                        proiezione.getCostoBiglietto()
-                );
-
-                writer.write(riga);
+                writer.write(creaRigaCSV(proiezione));
+                writer.newLine();
             }
 
             return true;
 
         } catch (IOException e) {
 
-            System.out.println("Errore durante l'aggiornamento del file delle proiezioni.");
+            System.out.println(
+                    "Errore durante l'aggiornamento del file delle proiezioni."
+            );
+
             e.printStackTrace();
 
             return false;
         }
     }
 
+
     /**
-     * Modifica la data, l'ora e il costo di una proiezione esistente.
+     * Genera una riga CSV a partire da una proiezione.
      *
-     * @param titolo titolo del film
-     * @param vecchiaDataOra data e ora attuali della proiezione
-     * @param nuovaDataOra nuova data e ora della proiezione
-     * @param nuovoCosto nuovo costo del biglietto
+     * @param proiezione proiezione da convertire
+     * @return riga formattata in CSV
+     */
+    private String creaRigaCSV(Proiezioni proiezione) {
+
+        Film film = proiezione.getFilm();
+
+        return String.format(
+                Locale.US,
+                "\"%s\",\"%s\",\"%s\",\"%s\",%d,%d,%d,%.2f",
+                escapeCSV(
+                        proiezione.getDataEoraInizio().format(FORMATO_DATA_ORA)
+                ),
+                escapeCSV(film.getTitolo()),
+                escapeCSV(film.getGenere()),
+                escapeCSV(film.getRegista()),
+                film.getAnno(),
+                film.getDurata(),
+                film.getEtaMinima(),
+                proiezione.getCostoBiglietto()
+        );
+    }
+
+
+    /**
+     * Gestisce le virgolette presenti nei campi testuali del CSV.
+     *
+     * @param valore valore da convertire
+     * @return valore con le virgolette correttamente gestite
+     */
+    private String escapeCSV(String valore) {
+        return valore.replace("\"", "\"\"");
+    }
+
+
+    /**
+     * Modifica il titolo del film associato a una specifica proiezione.
+     *
+     * @param titoloAttuale titolo attuale del film
+     * @param dataOra data e ora della proiezione
+     * @param nuovoTitolo nuovo titolo del film
      * @return true se la modifica è riuscita, false altrimenti
      */
-    public boolean modificaProiezione(
-            String titolo,
-            LocalDateTime vecchiaDataOra,
-            LocalDateTime nuovaDataOra,
-            double nuovoCosto) {
+    public boolean modificaTitoloProiezione(
+            String titoloAttuale,
+            LocalDateTime dataOra,
+            String nuovoTitolo) {
 
-        if (titolo == null || titolo.isBlank()
-                || vecchiaDataOra == null
-                || nuovaDataOra == null
-                || nuovoCosto <= 0
-                || !Double.isFinite(nuovoCosto)) {
+        if (titoloAttuale == null || titoloAttuale.isBlank()
+                || dataOra == null
+                || nuovoTitolo == null || nuovoTitolo.isBlank()) {
 
             return false;
         }
 
-        Proiezioni proiezione = cercaProiezione(titolo, vecchiaDataOra);
+        Proiezioni proiezione = cercaProiezione(titoloAttuale, dataOra);
 
         if (proiezione == null) {
+
             System.out.println("Proiezione non trovata.");
             return false;
         }
 
-        // Verifica che il nuovo orario non generi sovrapposizioni
-        if (verificaSovrapposizione(
-                new Proiezioni(
-                        proiezione.getIdProiezione(),
-                        proiezione.getFilm(),
-                        nuovaDataOra,
-                        nuovoCosto
-                ),
-                proiezione)) {
+        String vecchioTitolo = proiezione.getFilm().getTitolo();
 
-            System.out.println("Il nuovo orario si sovrappone a un'altra proiezione.");
-            return false;
-        }
+        proiezione.getFilm().setTitolo(nuovoTitolo.trim());
 
-        // Memorizza i valori precedenti
-        LocalDateTime vecchioOrario = proiezione.getDataEoraInizio();
-        double vecchioCosto = proiezione.getCostoBiglietto();
-
-        // Aggiorna la proiezione
-        proiezione.setDataEoraInizio(nuovaDataOra);
-        proiezione.setCostoBiglietto(nuovoCosto);
-
-        // Aggiorna il CSV
         if (!salvaTutteLeProiezioni()) {
 
-            // Ripristina i valori precedenti in caso di errore
-            proiezione.setDataEoraInizio(vecchioOrario);
-            proiezione.setCostoBiglietto(vecchioCosto);
+            proiezione.getFilm().setTitolo(vecchioTitolo);
 
             return false;
         }
 
-        System.out.println("Proiezione modificata correttamente.");
+        System.out.println("Titolo del film modificato correttamente.");
 
         return true;
     }
+
+
+    /**
+     * Modifica la data di una proiezione mantenendo invariato l'orario.
+     *
+     * @param titolo titolo del film
+     * @param dataOraAttuale data e ora attuali
+     * @param nuovaData nuova data della proiezione
+     * @return true se la modifica è riuscita, false altrimenti
+     */
+    public boolean modificaDataProiezione(
+            String titolo,
+            LocalDateTime dataOraAttuale,
+            LocalDate nuovaData) {
+
+        if (titolo == null || titolo.isBlank()
+                || dataOraAttuale == null
+                || nuovaData == null) {
+
+            return false;
+        }
+
+        LocalDateTime nuovaDataOra = LocalDateTime.of(
+                nuovaData,
+                dataOraAttuale.toLocalTime()
+        );
+
+        return modificaDataOraProiezione(
+                titolo,
+                dataOraAttuale,
+                nuovaDataOra
+        );
+    }
+
+
+    /**
+     * Modifica l'orario di una proiezione mantenendo invariata la data.
+     *
+     * @param titolo titolo del film
+     * @param dataOraAttuale data e ora attuali
+     * @param nuovoOrario nuovo orario della proiezione
+     * @return true se la modifica è riuscita, false altrimenti
+     */
+    public boolean modificaOraProiezione(
+            String titolo,
+            LocalDateTime dataOraAttuale,
+            LocalTime nuovoOrario) {
+
+        if (titolo == null || titolo.isBlank()
+                || dataOraAttuale == null
+                || nuovoOrario == null) {
+
+            return false;
+        }
+
+        LocalDateTime nuovaDataOra = LocalDateTime.of(
+                dataOraAttuale.toLocalDate(),
+                nuovoOrario
+        );
+
+        return modificaDataOraProiezione(
+                titolo,
+                dataOraAttuale,
+                nuovaDataOra
+        );
+    }
+
+
+    /**
+     * Modifica la data e l'orario di una proiezione.
+     * Metodo interno condiviso dalle modifiche della data e dell'orario.
+     *
+     * @param titolo titolo del film
+     * @param dataOraAttuale data e ora attuali
+     * @param nuovaDataOra nuova data e ora
+     * @return true se la modifica è riuscita, false altrimenti
+     */
+    private boolean modificaDataOraProiezione(
+            String titolo,
+            LocalDateTime dataOraAttuale,
+            LocalDateTime nuovaDataOra) {
+
+        if (nuovaDataOra == null) {
+            return false;
+        }
+
+        Proiezioni proiezione = cercaProiezione(titolo, dataOraAttuale);
+
+        if (proiezione == null) {
+
+            System.out.println("Proiezione non trovata.");
+            return false;
+        }
+
+        Proiezioni nuovaProiezione = new Proiezioni(
+                proiezione.getIdProiezione(),
+                proiezione.getFilm(),
+                nuovaDataOra,
+                proiezione.getCostoBiglietto()
+        );
+
+        if (verificaSovrapposizione(nuovaProiezione, proiezione)) {
+
+            System.out.println(
+                    "Il nuovo orario si sovrappone a un'altra proiezione."
+            );
+
+            return false;
+        }
+
+        LocalDateTime vecchiaDataOra = proiezione.getDataEoraInizio();
+
+        proiezione.setDataEoraInizio(nuovaDataOra);
+
+        if (!salvaTutteLeProiezioni()) {
+
+            proiezione.setDataEoraInizio(vecchiaDataOra);
+
+            return false;
+        }
+
+        System.out.println("Data e ora della proiezione modificate correttamente.");
+
+        return true;
+    }
+
+
+    /**
+     * Modifica il prezzo del biglietto di una specifica proiezione.
+     *
+     * @param titolo titolo del film
+     * @param dataOra data e ora della proiezione
+     * @param nuovoPrezzo nuovo prezzo del biglietto
+     * @return true se la modifica è riuscita, false altrimenti
+     */
+    public boolean modificaPrezzoProiezione(
+            String titolo,
+            LocalDateTime dataOra,
+            double nuovoPrezzo) {
+
+        if (titolo == null || titolo.isBlank()
+                || dataOra == null
+                || nuovoPrezzo <= 0
+                || !Double.isFinite(nuovoPrezzo)) {
+
+            return false;
+        }
+
+        Proiezioni proiezione = cercaProiezione(titolo, dataOra);
+
+        if (proiezione == null) {
+
+            System.out.println("Proiezione non trovata.");
+            return false;
+        }
+
+        double vecchioPrezzo = proiezione.getCostoBiglietto();
+
+        proiezione.setCostoBiglietto(nuovoPrezzo);
+
+        if (!salvaTutteLeProiezioni()) {
+
+            proiezione.setCostoBiglietto(vecchioPrezzo);
+
+            return false;
+        }
+
+        System.out.println("Prezzo del biglietto modificato correttamente.");
+
+        return true;
+    }
+
 
     /**
      * Elimina una proiezione esistente dalla repository.
@@ -450,30 +628,28 @@ public class RepoProiezioni {
      * @param dataOra data e ora di inizio della proiezione
      * @return true se l'eliminazione è riuscita, false altrimenti
      */
-    public boolean eliminaProiezione(String titolo, LocalDateTime dataOra) {
+    public boolean eliminaProiezione(
+            String titolo,
+            LocalDateTime dataOra) {
 
         if (titolo == null || titolo.isBlank() || dataOra == null) {
             return false;
         }
 
-        // Cerca la proiezione da eliminare
         Proiezioni proiezione = cercaProiezione(titolo, dataOra);
 
         if (proiezione == null) {
+
             System.out.println("Proiezione non trovata.");
             return false;
         }
 
-        // Memorizza la posizione originale nella lista
         int indice = proiezioni.indexOf(proiezione);
 
-        // Rimuove la proiezione dalla lista
         proiezioni.remove(proiezione);
 
-        // Aggiorna il CSV
         if (!salvaTutteLeProiezioni()) {
 
-            // Ripristina la proiezione in caso di errore
             proiezioni.add(indice, proiezione);
 
             return false;
@@ -483,5 +659,4 @@ public class RepoProiezioni {
 
         return true;
     }
-
 }
