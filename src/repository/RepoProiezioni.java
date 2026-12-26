@@ -659,4 +659,28 @@ public class RepoProiezioni {
 
         return true;
     }
+
+    /**
+     * Restituisce tutte le proiezioni previste in una determinata data.
+     *
+     * @param data data da ricercare
+     * @return lista delle proiezioni previste nella data indicata
+     */
+    public List<Proiezioni> cercaProiezioniPerData(LocalDate data) {
+
+        List<Proiezioni> risultati = new ArrayList<>();
+
+        if (data == null) {
+            return risultati;
+        }
+
+        for (Proiezioni proiezione : proiezioni) {
+
+            if (proiezione.getDataEoraInizio().toLocalDate().equals(data)) {
+                risultati.add(proiezione);
+            }
+        }
+
+        return risultati;
+    }
 }

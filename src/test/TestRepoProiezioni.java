@@ -1,3 +1,4 @@
+
 package test;
 
 import model.Film;
@@ -8,6 +9,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -182,6 +184,34 @@ public class TestRepoProiezioni {
                 System.out.println("Eliminazione persistente: proiezione non presente nel CSV.");
             } else {
                 System.out.println("Errore: la proiezione è ancora presente nel CSV.");
+            }
+
+            // TEST 9: ricerca delle proiezioni per data
+            System.out.println("\n--- TEST RICERCA PROIEZIONI PER DATA ---");
+
+            if (!elenco.isEmpty()) {
+
+                // Utilizza la data della prima proiezione presente nel CSV
+                LocalDate dataRicerca = elenco.get(0)
+                        .getDataEoraInizio()
+                        .toLocalDate();
+
+                List<Proiezioni> risultati =
+                        repo.cercaProiezioniPerData(dataRicerca);
+
+                System.out.println("Data ricercata: " + dataRicerca);
+                System.out.println("Proiezioni trovate: " + risultati.size());
+
+                for (Proiezioni proiezione : risultati) {
+                    System.out.println(
+                            proiezione.getFilm().getTitolo()
+                                    + " - "
+                                    + proiezione.getDataEoraInizio()
+                    );
+                }
+
+            } else {
+                System.out.println("Impossibile effettuare il test: nessuna proiezione disponibile.");
             }
 
         } catch (IOException e) {
