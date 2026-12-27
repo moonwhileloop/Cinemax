@@ -4,6 +4,8 @@ package repository;
 import model.Prenotazione;
 import model.Utente;
 import model.Proiezioni;
+import model.Posto;
+import model.Sala;
 
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVParser;
@@ -11,12 +13,12 @@ import org.apache.commons.csv.CSVRecord;
 import org.apache.commons.csv.CSVPrinter;
 
 import java.io.BufferedWriter;
-import java.nio.file.StandardOpenOption;
 import java.io.Reader;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.StandardOpenOption;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -35,6 +37,16 @@ public class RepoPrenotazioni {
 
     private static final DateTimeFormatter FORMATO_DATA_ORA =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+
+    private static final String[] INTESTAZIONI = {
+            "codice_prenotazione",
+            "email_cliente",
+            "titolo_film",
+            "data_ora_proiezione",
+            "numero_biglietti",
+            "data_ora_prenotazione",
+            "posti_prenotati"
+    };
 
     /**
      * Crea il repository utilizzando il percorso predefinito.
@@ -81,6 +93,8 @@ public class RepoPrenotazioni {
 
     /**
      * Carica le prenotazioni dal file CSV.
+     * Le vecchie prenotazioni prive dei posti assegnati vengono
+     * migrate automaticamente assegnando i primi posti disponibili.
      */
     private void caricaPrenotazioni() {
 
@@ -114,14 +128,26 @@ public class RepoPrenotazioni {
                         record.get("numero_biglietti")
                 );
 
-                // Recupera il cliente tramite email
+                LocalDateTime dataOraPrenotazione = null;
+
+                if (record.isSet("data_ora_prenotazione")) {
+
+                    String valoreDataOra =
+                            record.get("data_ora_prenotazione");
+
+                    if (valoreDataOra != null && !valoreDataOra.isBlank()) {
+                        dataOraPrenotazione = LocalDateTime.parse(
+                                valoreDataOra,
+                                FORMATO_DATA_ORA
+                        );
+                    }
+                }
+
                 Utente cliente = repoUtenti.cercaPerMail(email);
 
-                // Recupera la proiezione tramite titolo e data/ora
                 Proiezioni proiezione =
                         repoProiezioni.cercaProiezione(titolo, dataOra);
 
-                // Verifica che cliente e proiezione esistano
                 if (cliente == null || proiezione == null) {
                     System.out.println(
                             "Prenotazione " + codice +
@@ -130,15 +156,102 @@ public class RepoPrenotazioni {
                     continue;
                 }
 
+                List<Posto> postiAssegnati = new ArrayList<>();
+
+                // Controlla se il CSV contiene già i posti assegnati.
+                String valorePosti = "";
+
+                if (record.isSet("posti_prenotati")) {
+                    valorePosti = record.get("posti_prenotati");
+                }
+
+                if (valorePosti != null && !valorePosti.isBlank()) {
+
+                    String[] codiciPosti = valorePosti.split(";");
+
+                    for (String codicePosto : codiciPosti) {
+
+                        Sala sala = new Sala();
+                        Posto posto = sala.cercaPosto(codicePosto);
+
+                        if (posto == null) {
+                            throw new IllegalArgumentException(
+                                    "Posto non valido nella prenotazione " + codice
+                            );
+                        }
+
+                        postiAssegnati.add(posto);
+                    }
+
+                    if (postiAssegnati.size() != numeroBiglietti) {
+                        throw new IllegalArgumentException(
+                                "Numero di posti non corrispondente alla prenotazione "
+                                        + codice
+                        );
+                    }
+
+                } else {
+
+                    // Migrazione delle vecchie prenotazioni.
+                    List<Posto> postiLiberi = getPostiDisponibili(proiezione);
+
+                    if (postiLiberi.size() < numeroBiglietti) {
+                        System.out.println(
+                                "Prenotazione " + codice +
+                                        " non caricata: posti disponibili insufficienti."
+                        );
+                        continue;
+                    }
+
+                    for (int i = 0; i < numeroBiglietti; i++) {
+                        postiAssegnati.add(postiLiberi.get(i));
+                    }
+                }
+
+                // Verifica che i posti non siano già occupati.
+                List<Posto> postiOccupati = getPostiOccupati(proiezione);
+
+                boolean conflitto = false;
+
+                for (Posto posto : postiAssegnati) {
+                    for (Posto occupato : postiOccupati) {
+
+                        if (posto.getFila().equals(occupato.getFila())
+                                && posto.getNumero() == occupato.getNumero()) {
+                            conflitto = true;
+                            break;
+                        }
+                    }
+
+                    if (conflitto) {
+                        break;
+                    }
+                }
+
+                if (conflitto) {
+                    System.out.println(
+                            "Prenotazione " + codice +
+                                    " non caricata: uno o più posti risultano già occupati."
+                    );
+                    continue;
+                }
+
                 Prenotazione prenotazione = new Prenotazione(
                         codice,
                         cliente,
                         proiezione,
-                        numeroBiglietti
+                        postiAssegnati,
+                        dataOraPrenotazione != null
+                                ? dataOraPrenotazione
+                                : LocalDateTime.now()
                 );
 
                 prenotazioni.add(prenotazione);
             }
+
+            System.out.println(
+                    "Prenotazioni caricate correttamente: " + prenotazioni.size()
+            );
 
         } catch (IOException | IllegalArgumentException e) {
             System.out.println(
@@ -164,14 +277,12 @@ public class RepoPrenotazioni {
 
             if (prenotazione.getCodicePrenotazione()
                     .equalsIgnoreCase(codicePrenotazione)) {
-
                 return prenotazione;
             }
         }
 
         return null;
     }
-
 
     /**
      * Calcola il numero di biglietti già prenotati per una proiezione.
@@ -181,22 +292,75 @@ public class RepoPrenotazioni {
      */
     public int getBigliettiPrenotati(Proiezioni proiezione) {
 
-        if (proiezione == null) {
-            return 0;
-        }
+        return getPostiOccupati(proiezione).size();
+    }
 
-        int totale = 0;
+    /**
+     * Restituisce tutti i posti già occupati per una determinata proiezione.
+     *
+     * @param proiezione proiezione da verificare
+     * @return lista dei posti occupati
+     */
+    public List<Posto> getPostiOccupati(Proiezioni proiezione) {
+
+        List<Posto> postiOccupati = new ArrayList<>();
+
+        if (proiezione == null) {
+            return postiOccupati;
+        }
 
         for (Prenotazione prenotazione : prenotazioni) {
 
             if (prenotazione.getProiezione() == proiezione) {
-                totale += prenotazione.getNumeroBigliettiPrenotati();
+                postiOccupati.addAll(prenotazione.getPostiPrenotati());
             }
         }
 
-        return totale;
+        return postiOccupati;
     }
 
+    /**
+     * Restituisce tutti i posti ancora disponibili per una proiezione.
+     *
+     * @param proiezione proiezione da verificare
+     * @return lista dei posti liberi
+     */
+    public List<Posto> getPostiDisponibili(Proiezioni proiezione) {
+
+        List<Posto> postiDisponibili = new ArrayList<>();
+
+        if (proiezione == null) {
+            return postiDisponibili;
+        }
+
+        Sala sala = new Sala();
+
+        List<Posto> postiOccupati = getPostiOccupati(proiezione);
+
+        for (int i = 0; i < 10; i++) {
+            for (int j = 0; j < 20; j++) {
+
+                Posto posto = sala.getPosto(i, j);
+
+                boolean occupato = false;
+
+                for (Posto postoOccupato : postiOccupati) {
+
+                    if (posto.getFila().equals(postoOccupato.getFila())
+                            && posto.getNumero() == postoOccupato.getNumero()) {
+                        occupato = true;
+                        break;
+                    }
+                }
+
+                if (!occupato) {
+                    postiDisponibili.add(posto);
+                }
+            }
+        }
+
+        return postiDisponibili;
+    }
 
     /**
      * Aggiunge una nuova prenotazione e la salva nel CSV.
@@ -217,7 +381,6 @@ public class RepoPrenotazioni {
             return false;
         }
 
-        // Controllo dell'unicità del codice
         if (cercaPrenotazione(
                 prenotazione.getCodicePrenotazione()) != null) {
 
@@ -225,21 +388,48 @@ public class RepoPrenotazioni {
             return false;
         }
 
-        // Controllo dei posti disponibili
-        int postiOccupati = getBigliettiPrenotati(
-                prenotazione.getProiezione());
+        List<Posto> postiOccupati =
+                getPostiOccupati(prenotazione.getProiezione());
 
-        int postiDisponibili =
-                prenotazione.getProiezione().getPostiDisponibili(postiOccupati);
+        List<Posto> postiDaPrenotare =
+                prenotazione.getPostiPrenotati();
 
-        if (prenotazione.getNumeroBigliettiPrenotati() >
-                postiDisponibili) {
-
-            System.out.println("Posti disponibili insufficienti.");
+        if (postiDaPrenotare.size() != prenotazione.getNumeroBigliettiPrenotati()) {
             return false;
         }
 
-        // Salvataggio su CSV
+        for (Posto posto : postiDaPrenotare) {
+
+            for (Posto occupato : postiOccupati) {
+
+                if (posto.getFila().equals(occupato.getFila())
+                        && posto.getNumero() == occupato.getNumero()) {
+
+                    System.out.println("Uno o più posti sono già occupati.");
+                    return false;
+                }
+            }
+        }
+
+        // Verifica che non siano stati selezionati posti duplicati.
+        for (int i = 0; i < postiDaPrenotare.size(); i++) {
+            for (int j = i + 1; j < postiDaPrenotare.size(); j++) {
+
+                if (postiDaPrenotare.get(i).getFila()
+                        .equals(postiDaPrenotare.get(j).getFila())
+                        && postiDaPrenotare.get(i).getNumero()
+                        == postiDaPrenotare.get(j).getNumero()) {
+
+                    System.out.println("Hai selezionato lo stesso posto più volte.");
+                    return false;
+                }
+            }
+        }
+
+        if (!aggiornaIntestazioneCSV()) {
+            return false;
+        }
+
         if (!salvaPrenotazione(prenotazione)) {
             return false;
         }
@@ -251,9 +441,109 @@ public class RepoPrenotazioni {
         return true;
     }
 
+    /**
+     * Verifica che il CSV abbia tutte le intestazioni richieste.
+     * Se necessario, aggiorna il formato conservando le righe esistenti.
+     *
+     * @return true se l'intestazione è corretta
+     */
+    private boolean aggiornaIntestazioneCSV() {
+
+        Path percorso = Paths.get(filePrenotazioni);
+
+        try {
+
+            if (percorso.getParent() != null) {
+                Files.createDirectories(percorso.getParent());
+            }
+
+            if (!Files.exists(percorso) || Files.size(percorso) == 0) {
+
+                try (BufferedWriter writer = Files.newBufferedWriter(
+                        percorso,
+                        StandardOpenOption.CREATE,
+                        StandardOpenOption.TRUNCATE_EXISTING);
+                     CSVPrinter csvPrinter = new CSVPrinter(
+                             writer,
+                             CSVFormat.DEFAULT.builder()
+                                     .setHeader(INTESTAZIONI)
+                                     .get())) {
+                    csvPrinter.flush();
+                }
+
+                return true;
+            }
+
+            List<List<String>> righe = new ArrayList<>();
+            boolean aggiornamentoNecessario;
+
+            try (Reader reader = Files.newBufferedReader(percorso);
+                 CSVParser parser = CSVFormat.DEFAULT.builder()
+                         .setHeader()
+                         .setSkipHeaderRecord(true)
+                         .setTrim(true)
+                         .get()
+                         .parse(reader)) {
+
+                aggiornamentoNecessario =
+                        !parser.getHeaderMap().containsKey("posti_prenotati");
+
+                if (!aggiornamentoNecessario) {
+                    return true;
+                }
+
+                for (CSVRecord record : parser) {
+
+                    List<String> valori = new ArrayList<>();
+
+                    valori.add(record.get("codice_prenotazione"));
+                    valori.add(record.get("email_cliente"));
+                    valori.add(record.get("titolo_film"));
+                    valori.add(record.get("data_ora_proiezione"));
+                    valori.add(record.get("numero_biglietti"));
+
+                    valori.add(
+                            record.isSet("data_ora_prenotazione")
+                                    ? record.get("data_ora_prenotazione")
+                                    : ""
+                    );
+
+                    // I posti verranno migrati al caricamento.
+                    valori.add("");
+
+                    righe.add(valori);
+                }
+            }
+
+            try (BufferedWriter writer = Files.newBufferedWriter(
+                    percorso,
+                    StandardOpenOption.TRUNCATE_EXISTING);
+                 CSVPrinter csvPrinter = new CSVPrinter(
+                         writer,
+                         CSVFormat.DEFAULT.builder()
+                                 .setHeader(INTESTAZIONI)
+                                 .get())) {
+
+                for (List<String> riga : righe) {
+                    csvPrinter.printRecord(riga);
+                }
+            }
+
+            return true;
+
+        } catch (IOException | IllegalArgumentException e) {
+
+            System.out.println(
+                    "Errore durante l'aggiornamento del CSV: "
+                            + e.getMessage()
+            );
+
+            return false;
+        }
+    }
 
     /**
-     * Salva una prenotazione nel file CSV.
+     * Salva una singola prenotazione aggiungendola in fondo al CSV.
      *
      * @param prenotazione prenotazione da salvare
      * @return true se il salvataggio è riuscito
@@ -279,10 +569,11 @@ public class RepoPrenotazioni {
                     prenotazione.getProiezione()
                             .getDataEoraInizio()
                             .format(FORMATO_DATA_ORA),
-                    prenotazione.getNumeroBigliettiPrenotati()
+                    prenotazione.getNumeroBigliettiPrenotati(),
+                    prenotazione.getDataOraPrenotazione()
+                            .format(FORMATO_DATA_ORA),
+                    serializzaPosti(prenotazione.getPostiPrenotati())
             );
-
-            csvPrinter.flush();
 
             return true;
 
@@ -297,15 +588,35 @@ public class RepoPrenotazioni {
         }
     }
 
+    /**
+     * Converte l'elenco dei posti in una stringa separata da punto e virgola.
+     *
+     * @param posti elenco dei posti
+     * @return stringa contenente i codici dei posti
+     */
+    private String serializzaPosti(List<Posto> posti) {
 
+        List<String> codici = new ArrayList<>();
+
+        for (Posto posto : posti) {
+            codici.add(posto.toString());
+        }
+
+        return String.join(";", codici);
+    }
+
+    /**
+     * Elimina una prenotazione tramite il suo codice.
+     *
+     * @param codicePrenotazione codice della prenotazione
+     * @return true se l'eliminazione è riuscita
+     */
     public boolean eliminaPrenotazione(String codicePrenotazione) {
 
-        // Verifica che il codice sia valido
         if (codicePrenotazione == null || codicePrenotazione.isBlank()) {
             return false;
         }
 
-        // Cerca la prenotazione
         Prenotazione prenotazione = cercaPrenotazione(codicePrenotazione);
 
         if (prenotazione == null) {
@@ -313,66 +624,87 @@ public class RepoPrenotazioni {
             return false;
         }
 
-        // Rimuove la prenotazione dalla lista
         prenotazioni.remove(prenotazione);
 
-        // Aggiorna il file CSV
         if (!salvaTutteLePrenotazioni()) {
             prenotazioni.add(prenotazione);
             return false;
         }
-
-        System.out.println("Prenotazione eliminata correttamente.");
         return true;
     }
 
-
+    /**
+     * Riscrive tutte le prenotazioni nel CSV.
+     *
+     * @return true se il salvataggio è riuscito
+     */
     private boolean salvaTutteLePrenotazioni() {
 
         Path percorso = Paths.get(filePrenotazioni);
 
-        // Intestazioni del CSV
-        String[] intestazioni = {
-                "codice_prenotazione",
-                "email_cliente",
-                "titolo_film",
-                "data_ora_proiezione",
-                "numero_biglietti"
-        };
-
-        // Riscrive il file da zero
         try (BufferedWriter writer = Files.newBufferedWriter(
                 percorso,
                 StandardOpenOption.CREATE,
                 StandardOpenOption.TRUNCATE_EXISTING
-        )) {
+        );
+             CSVPrinter csvPrinter = new CSVPrinter(
+                     writer,
+                     CSVFormat.DEFAULT.builder()
+                             .setHeader(INTESTAZIONI)
+                             .get())) {
 
-            CSVFormat formato = CSVFormat.DEFAULT.builder()
-                    .setHeader(intestazioni)
-                    .build();
+            for (Prenotazione prenotazione : prenotazioni) {
 
-            try (CSVPrinter csvPrinter = new CSVPrinter(writer, formato)) {
-
-                for (Prenotazione prenotazione : prenotazioni) {
-
-                    csvPrinter.printRecord(
-                            prenotazione.getCodicePrenotazione(),
-                            prenotazione.getCliente().getEmail(),
-                            prenotazione.getProiezione().getFilm().getTitolo(),
-                            prenotazione.getProiezione()
-                                    .getDataEoraInizio()
-                                    .format(FORMATO_DATA_ORA),
-                            prenotazione.getNumeroBigliettiPrenotati()
-                    );
-                }
+                csvPrinter.printRecord(
+                        prenotazione.getCodicePrenotazione(),
+                        prenotazione.getCliente().getEmail(),
+                        prenotazione.getProiezione().getFilm().getTitolo(),
+                        prenotazione.getProiezione()
+                                .getDataEoraInizio()
+                                .format(FORMATO_DATA_ORA),
+                        prenotazione.getNumeroBigliettiPrenotati(),
+                        prenotazione.getDataOraPrenotazione()
+                                .format(FORMATO_DATA_ORA),
+                        serializzaPosti(prenotazione.getPostiPrenotati())
+                );
             }
 
             return true;
 
         } catch (IOException e) {
-            System.out.println("Errore durante il salvataggio delle prenotazioni: "
-                    + e.getMessage());
+
+            System.out.println(
+                    "Errore durante il salvataggio delle prenotazioni: "
+                            + e.getMessage()
+            );
+
             return false;
         }
+    }
+
+    /**
+     * Cerca tutte le prenotazioni associate a un indirizzo email.
+     *
+     * @param email indirizzo email del cliente
+     * @return lista delle prenotazioni del cliente
+     */
+    public List<Prenotazione> cercaPrenotazioniPerEmail(String email) {
+
+        List<Prenotazione> risultati = new ArrayList<>();
+
+        if (email == null || email.isBlank()) {
+            return risultati;
+        }
+
+        for (Prenotazione prenotazione : prenotazioni) {
+
+            if (prenotazione.getCliente().getEmail()
+                    .equalsIgnoreCase(email)) {
+
+                risultati.add(prenotazione);
+            }
+        }
+
+        return risultati;
     }
 }

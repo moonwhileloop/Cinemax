@@ -1,5 +1,6 @@
 package test;
 
+import model.Posto;
 import model.Prenotazione;
 import model.Ruolo;
 import model.Utente;
@@ -13,6 +14,8 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.List;
 
 public class TestRepoPrenotazioni {
 
@@ -37,7 +40,8 @@ public class TestRepoPrenotazioni {
             Files.writeString(
                     prenotazioniTest,
                     "codice_prenotazione,email_cliente,titolo_film,"
-                            + "data_ora_proiezione,numero_biglietti\n"
+                            + "data_ora_proiezione,numero_biglietti,"
+                            + "data_ora_prenotazione,posti_prenotati\n"
             );
 
             System.out.println("Copie dei CSV create correttamente.\n");
@@ -77,11 +81,16 @@ public class TestRepoPrenotazioni {
             // TEST 1: inserimento prenotazione
             System.out.println("TEST 1 - Inserimento prenotazione");
 
+            List<Posto> postiPrimaPrenotazione = List.of(
+                    new Posto("A", 1),
+                    new Posto("A", 2)
+            );
+
             Prenotazione prenotazione = new Prenotazione(
                     "TEST001",
                     cliente,
                     proiezione,
-                    2
+                    postiPrimaPrenotazione
             );
 
             boolean inserimento =
@@ -97,7 +106,7 @@ public class TestRepoPrenotazioni {
                     "TEST001",
                     cliente,
                     proiezione,
-                    1
+                    List.of(new Posto("A", 3))
             );
 
             boolean duplicato =
@@ -106,30 +115,51 @@ public class TestRepoPrenotazioni {
             System.out.println("Inserimento duplicato: " + duplicato);
             System.out.println();
 
-            // TEST 3: controllo dei posti disponibili
-            System.out.println("TEST 3 - Limite posti disponibili");
+            // TEST 3: controllo dei posti già occupati
+            System.out.println("TEST 3 - Posto già occupato");
 
+            Prenotazione postoOccupato = new Prenotazione(
+                    "TEST004",
+                    cliente,
+                    proiezione,
+                    List.of(new Posto("A", 1))
+            );
+
+            boolean occupato =
+                    repoPrenotazioni.aggiungiPrenotazione(postoOccupato);
+
+            System.out.println(
+                    "Prenotazione di A1 già occupato: " + occupato
+            );
+            System.out.println();
+
+            // TEST 4: controllo della capienza della sala
+            System.out.println("TEST 4 - Limite posti disponibili");
+
+            List<Posto> postiRimanenti =
+                    repoPrenotazioni.getPostiDisponibili(proiezione);
+
+            // Dopo TEST001 rimangono 198 posti
             Prenotazione completamentoSala = new Prenotazione(
                     "TEST002",
                     cliente,
                     proiezione,
-                    198
+                    new ArrayList<>(postiRimanenti)
             );
 
             boolean completamento =
-                    repoPrenotazioni.aggiungiPrenotazione(
-                            completamentoSala
-                    );
+                    repoPrenotazioni.aggiungiPrenotazione(completamentoSala);
 
             System.out.println(
                     "Prenotazione degli ultimi 198 posti: " + completamento
             );
 
+            // Prova a prenotare un posto quando la sala è piena
             Prenotazione oltreCapienza = new Prenotazione(
                     "TEST003",
                     cliente,
                     proiezione,
-                    1
+                    List.of(new Posto("A", 3))
             );
 
             boolean oltreLimite =
@@ -138,10 +168,11 @@ public class TestRepoPrenotazioni {
             System.out.println(
                     "Prenotazione oltre la capienza: " + oltreLimite
             );
+
             System.out.println();
 
-            // TEST 4: verifica della persistenza
-            System.out.println("TEST 4 - Persistenza CSV");
+            // TEST 5: verifica della persistenza
+            System.out.println("TEST 5 - Persistenza CSV");
 
             RepoPrenotazioni nuovoRepo = new RepoPrenotazioni(
                     repoUtenti,
@@ -160,14 +191,20 @@ public class TestRepoPrenotazioni {
             );
 
             System.out.println(
+                    "Posti TEST001: "
+                            + nuovoRepo.cercaPrenotazione("TEST001")
+                            .getPostiPrenotati()
+            );
+
+            System.out.println(
                     "Biglietti prenotati: "
                             + nuovoRepo.getBigliettiPrenotati(proiezione)
             );
 
             System.out.println();
 
-            // TEST 5: eliminazione prenotazione
-            System.out.println("TEST 5 - Eliminazione prenotazione");
+            // TEST 6: eliminazione prenotazione
+            System.out.println("TEST 6 - Eliminazione prenotazione");
 
             boolean eliminata =
                     nuovoRepo.eliminaPrenotazione("TEST001");
@@ -184,11 +221,18 @@ public class TestRepoPrenotazioni {
                             + nuovoRepo.getBigliettiPrenotati(proiezione)
             );
 
+            // Verifica che i posti siano tornati disponibili
+            System.out.println(
+                    "Posti A1 e A2 nuovamente disponibili: "
+                            + nuovoRepo.getPostiDisponibili(proiezione)
+                            .containsAll(postiPrimaPrenotazione)
+            );
+
             System.out.println();
 
-            // TEST 6: verifica della persistenza dopo eliminazione
+            // Verifica persistenza dopo eliminazione
             System.out.println(
-                    "TEST 6 - Verifica persistenza dopo eliminazione"
+                    "TEST FINALE - Persistenza dopo eliminazione"
             );
 
             RepoPrenotazioni repoRicaricato = new RepoPrenotazioni(

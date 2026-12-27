@@ -1,124 +1,197 @@
+
 package model;
 
-/** Rappresenta una prenotazione effettuata da un cliente per una
- * specifica proiezione cinematografica.
- * <p>
- *     Ogni prenotazione è identificata da un codice univoco ed è
- *  * associata a un cliente, a una proiezione e al numero di biglietti preno
- *
- * </p>
- *
- * @author Martina Molteni
- * @version 1.0
- */
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
+/**
+ * Rappresenta una prenotazione effettuata da un cliente per una determinata
+ * proiezione cinematografica.
+ *
+ * Ogni prenotazione contiene un codice identificativo, il cliente che l'ha
+ * effettuata, la proiezione scelta, i posti assegnati e la data e l'ora
+ * in cui è stata effettuata.
+ */
 public class Prenotazione {
+
+    /** Codice identificativo univoco della prenotazione. */
     private String codicePrenotazione;
+
+    /** Cliente che ha effettuato la prenotazione. */
     private Utente cliente;
+
+    /** Proiezione cinematografica a cui si riferisce la prenotazione. */
     private Proiezioni proiezione;
-    private int numeroBigliettiPrenotati;
+
+    /** Data e ora in cui è stata effettuata la prenotazione. */
+    private LocalDateTime dataOraPrenotazione;
+
+    /** Elenco dei posti assegnati alla prenotazione. */
+    private List<Posto> postiPrenotati;
 
     /**
-     * Crea le specifiche della prenotazione
-     * @param codicePrenotazione codice univoco della prenotazione della proiezione
+     * Crea una prenotazione con posti assegnati.
+     * La data e l'ora vengono impostate automaticamente al momento
+     * della creazione.
+     *
+     * @param codicePrenotazione codice identificativo della prenotazione
      * @param cliente cliente che effettua la prenotazione
-     * @param proiezione proiezione per cui viene effettuata la prenotazione
-     * @param numeroBigliettiPrenotati numero di biglietti prenotati
+     * @param proiezione proiezione scelta
+     * @param postiPrenotati elenco dei posti selezionati
      */
+    public Prenotazione(String codicePrenotazione, Utente cliente,
+                        Proiezioni proiezione, List<Posto> postiPrenotati) {
 
-    public Prenotazione(String codicePrenotazione, Utente cliente, Proiezioni proiezione, int numeroBigliettiPrenotati) {
+        this(codicePrenotazione, cliente, proiezione, postiPrenotati,
+                LocalDateTime.now());
+    }
+
+    /**
+     * Crea una prenotazione con posti assegnati, specificando
+     * la data e l'ora in cui è stata effettuata.
+     *
+     * @param codicePrenotazione codice identificativo della prenotazione
+     * @param cliente cliente che effettua la prenotazione
+     * @param proiezione proiezione scelta
+     * @param postiPrenotati elenco dei posti selezionati
+     * @param dataOraPrenotazione data e ora della prenotazione
+     */
+    public Prenotazione(String codicePrenotazione, Utente cliente,
+                        Proiezioni proiezione, List<Posto> postiPrenotati,
+                        LocalDateTime dataOraPrenotazione) {
 
         this.codicePrenotazione = codicePrenotazione;
         this.cliente = cliente;
         this.proiezione = proiezione;
-        this.numeroBigliettiPrenotati = numeroBigliettiPrenotati;
+        this.postiPrenotati = new ArrayList<>(postiPrenotati);
+        this.dataOraPrenotazione = dataOraPrenotazione;
     }
 
     /**
-     * Restituisce il codice univoco della prenotazione
-     * @return codice univoco della prenotazione
+     * Restituisce il codice identificativo della prenotazione.
+     *
+     * @return codice della prenotazione
      */
     public String getCodicePrenotazione() {
         return codicePrenotazione;
     }
 
     /**
-     * imposta il codice della prenotazione
-     * @param codicePrenotazione il codice della prenotazione
+     * Modifica il codice identificativo della prenotazione.
+     *
+     * @param codicePrenotazione nuovo codice identificativo
      */
     public void setCodicePrenotazione(String codicePrenotazione) {
         this.codicePrenotazione = codicePrenotazione;
     }
 
     /**
-     * Restituisce il cliente che ha effettuato la prenotazione
-     * @return il cliente della prenotazione
+     * Restituisce il cliente associato alla prenotazione.
+     *
+     * @return cliente della prenotazione
      */
     public Utente getCliente() {
         return cliente;
     }
 
     /**
-     * Imposta il cliente che ha effettuato la prenotazione
-     * @param cliente cliente che ha effettuato la prenotazione
+     * Modifica il cliente associato alla prenotazione.
+     *
+     * @param cliente nuovo cliente
      */
     public void setCliente(Utente cliente) {
         this.cliente = cliente;
     }
 
     /**
-     * Restituisce la proiezione prenotata
-     * @return proiezione prenotata
+     * Restituisce la proiezione associata alla prenotazione.
+     *
+     * @return proiezione scelta
      */
     public Proiezioni getProiezione() {
         return proiezione;
     }
 
     /**
-     * Imposta la proiezione da prenotare
-     * @param proiezione proiezione da prenotare
+     * Modifica la proiezione associata alla prenotazione.
+     *
+     * @param proiezione nuova proiezione
      */
     public void setProiezione(Proiezioni proiezione) {
         this.proiezione = proiezione;
     }
 
     /**
-     * Restituisce il numero di biglietti prenotati
-     * @return il numero di biglietti prenotati
+     * Restituisce il numero di biglietti prenotati.
+     * Il numero viene ricavato automaticamente dalla quantità
+     * di posti assegnati.
+     *
+     * @return numero di biglietti prenotati
      */
     public int getNumeroBigliettiPrenotati() {
-        return numeroBigliettiPrenotati;
+        return postiPrenotati.size();
     }
 
     /**
-     * Imposta il numero di biglietti da prenotare
-     * @param numeroBigliettiPrenotati numero biglietti prenotati
+     * Restituisce la data e l'ora della prenotazione.
+     *
+     * @return data e ora della prenotazione
      */
-    public void setNumeroBigliettiPrenotati(int numeroBigliettiPrenotati) {
-        this.numeroBigliettiPrenotati = numeroBigliettiPrenotati;
+    public LocalDateTime getDataOraPrenotazione() {
+        return dataOraPrenotazione;
     }
 
     /**
-     * Restituisce il costo totale della prenotazione
-     * @return il costo totale della prenotazione
+     * Modifica la data e l'ora della prenotazione.
+     *
+     * @param dataOraPrenotazione nuova data e ora
+     */
+    public void setDataOraPrenotazione(LocalDateTime dataOraPrenotazione) {
+        this.dataOraPrenotazione = dataOraPrenotazione;
+    }
+
+    /**
+     * Restituisce una copia dell'elenco dei posti prenotati.
+     *
+     * @return lista dei posti assegnati alla prenotazione
+     */
+    public List<Posto> getPostiPrenotati() {
+        return new ArrayList<>(postiPrenotati);
+    }
+
+    /**
+     * Modifica l'elenco dei posti assegnati alla prenotazione.
+     *
+     * @param postiPrenotati nuovo elenco dei posti
+     */
+    public void setPostiPrenotati(List<Posto> postiPrenotati) {
+        this.postiPrenotati = new ArrayList<>(postiPrenotati);
+    }
+
+    /**
+     * Calcola il costo complessivo della prenotazione.
+     *
+     * @return costo totale della prenotazione
      */
     public double getCostoTotale() {
-        return proiezione.getCostoBiglietto() * numeroBigliettiPrenotati;
+        return proiezione.getCostoBiglietto() * getNumeroBigliettiPrenotati();
     }
 
     /**
-     * Restituisce una rappresentazione testuale della prenotazione
-     *  <p>La stringa contiene le principali informazioni della prenotazione effettuata, tra cui il cliente
-     *  che ha effettuato la prenotazione,
-     *      * domicilio e ruolo. </p>
-     * @return una stringa contenente i dati della prenotazione
+     * Restituisce una rappresentazione testuale della prenotazione.
+     *
+     * @return rappresentazione testuale della prenotazione
      */
     @Override
     public String toString() {
-        return "model.Prenotazione: " +
-                "codice prenotazione= " + codicePrenotazione + '\'' +
-                ", cliente= " + cliente +
-                ", proiezione= " + proiezione +
-                ", numero di biglietti prenotati=" + numeroBigliettiPrenotati;
+        return "Prenotazione{" +
+                "codicePrenotazione='" + codicePrenotazione + '\'' +
+                ", cliente=" + cliente +
+                ", proiezione=" + proiezione +
+                ", numeroBigliettiPrenotati=" + getNumeroBigliettiPrenotati() +
+                ", postiPrenotati=" + postiPrenotati +
+                ", dataOraPrenotazione=" + dataOraPrenotazione +
+                '}';
     }
 }

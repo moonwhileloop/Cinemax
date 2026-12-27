@@ -1,3 +1,4 @@
+
 import java.util.Scanner;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -8,8 +9,10 @@ import model.Ruolo;
 import model.Utente;
 import repository.RepoProiezioni;
 import repository.RepoUtenti;
+import repository.RepoPrenotazioni;
 import service.GestioneProiezioni;
 import service.GestioneUtenti;
+import service.GestionePrenotazioni;
 import Util.PasswordUtil;
 
 public class Main {
@@ -18,8 +21,26 @@ public class Main {
 
         Scanner scanner = new Scanner(System.in);
 
+        // Inizializzazione dei repository
         RepoUtenti repoUtenti = new RepoUtenti();
-        GestioneUtenti gestioneUtenti = new GestioneUtenti(repoUtenti);
+        RepoProiezioni repoProiezioni = new RepoProiezioni();
+
+        RepoPrenotazioni repoPrenotazioni =
+                new RepoPrenotazioni(repoUtenti, repoProiezioni);
+
+        // Inizializzazione dei servizi
+        GestioneUtenti gestioneUtenti =
+                new GestioneUtenti(repoUtenti);
+
+        GestioneProiezioni gestioneProiezioni =
+                new GestioneProiezioni(repoProiezioni, scanner);
+
+        GestionePrenotazioni gestionePrenotazioni =
+                new GestionePrenotazioni(
+                        repoPrenotazioni,
+                        repoProiezioni,
+                        scanner
+                );
 
         System.out.println("BENVENUTI IN CINEMAX!");
         System.out.println("SELEZIONARE UN'OPZIONE\n");
@@ -29,6 +50,7 @@ public class Main {
         System.out.println("Selezionare 0 per uscire");
 
         while (true) {
+
             if (!scanner.hasNextInt()) {
                 System.out.println("Inserire un numero valido.");
                 scanner.nextLine();
@@ -51,11 +73,15 @@ public class Main {
                     String mail2 = scanner.nextLine();
 
                     // Ricerca dell'utente tramite mail
-                    Utente utente = gestioneUtenti.cercaUtentePerMail(mail2);
+                    Utente utente =
+                            gestioneUtenti.cercaUtentePerMail(mail2);
 
                     // Controllo dell'esistenza dell'email
                     while (utente == null) {
-                        System.out.println("Email non registrata. Inserisci nuovamente la mail:");
+                        System.out.println(
+                                "Email non registrata. Inserisci nuovamente la mail:"
+                        );
+
                         mail2 = scanner.nextLine();
                         utente = gestioneUtenti.cercaUtentePerMail(mail2);
                     }
@@ -64,28 +90,27 @@ public class Main {
                     System.out.println("Inserire la password");
                     String password2 = scanner.nextLine();
 
-                    // Controllo della password e gestione dei tentativi errati
+                    // Controllo della password
                     while (!utente.verificaPassword(password2)) {
-                        System.out.println("Password errata. Inserisci nuovamente la password:");
+                        System.out.println(
+                                "Password errata. Inserisci nuovamente la password:"
+                        );
+
                         password2 = scanner.nextLine();
                     }
 
-                    // Accesso all'area riservata in base al ruolo dell'utente
+                    // Accesso all'area riservata in base al ruolo
                     System.out.println("Ciao " + utente.getNome() + "!");
 
                     switch (utente.getRuolo()) {
+
                         case CLIENTE:
                             System.out.println("Accesso all'area clienti.");
+                            gestionePrenotazioni.avviaMenuCliente(utente);
                             break;
 
                         case PROIEZIONISTA:
                             System.out.println("Accesso all'area proiezionista.");
-
-                            RepoProiezioni repoProiezioni = new RepoProiezioni();
-
-                            GestioneProiezioni gestioneProiezioni =
-                                    new GestioneProiezioni(repoProiezioni, scanner);
-
                             gestioneProiezioni.avviaMenuProiezionista();
                             break;
 
@@ -133,23 +158,29 @@ public class Main {
                             if (gestioneUtenti.verificaDataNascita(dataInserita)) {
                                 dataNascita3 = dataInserita;
                             } else {
-                                System.out.println("Data di nascita non valida. Riprova!");
+                                System.out.println(
+                                        "Data di nascita non valida. Riprova!"
+                                );
                             }
 
                         } catch (DateTimeParseException e) {
                             System.out.println(
-                                    "Data non valida. Inserire una data nel formato gg/MM/aaaa.");
+                                    "Data non valida. Inserire una data nel formato gg/MM/aaaa."
+                            );
                         }
                     }
 
                     System.out.println("Domicilio:");
                     String domicilio = scanner.nextLine();
 
-                    System.out.println("Password: \n(La password deve rispettare i seguenti requisiti:" +
-                            "\n -minimo 8 caratteri;" +
-                            "\n -almeno una lettera maiuscola;" +
-                            "\n -almeno un numero;" +
-                            "\n -almeno un carattere speciale.)");
+                    System.out.println(
+                            "Password:\n(La password deve rispettare i seguenti requisiti:" +
+                                    "\n - minimo 8 caratteri;" +
+                                    "\n - almeno una lettera maiuscola;" +
+                                    "\n - almeno un numero;" +
+                                    "\n - almeno un carattere speciale.)"
+                    );
+
                     String password3 = scanner.nextLine();
 
                     Utente nuovoUtente = new Utente(
@@ -171,7 +202,8 @@ public class Main {
 
                         System.out.println(
                                 "Il campo " + campoMancante +
-                                        " è obbligatorio. Inseriscilo nuovamente:");
+                                        " è obbligatorio. Inseriscilo nuovamente:"
+                        );
 
                         switch (campoMancante) {
 
@@ -203,7 +235,8 @@ public class Main {
                             case "password":
                                 password3 = scanner.nextLine();
                                 nuovoUtente.setPassword(
-                                        PasswordUtil.hashPassword(password3));
+                                        PasswordUtil.hashPassword(password3)
+                                );
                                 break;
                         }
                     }
@@ -213,7 +246,9 @@ public class Main {
                             nuovoUtente.getUsername()) != null) {
 
                         System.out.println(
-                                "Username già utilizzato. Inserisci un nuovo username:");
+                                "Username già utilizzato. Inserisci un nuovo username:"
+                        );
+
                         username = scanner.nextLine();
                         nuovoUtente.setUsername(username);
                     }
@@ -223,7 +258,9 @@ public class Main {
                             nuovoUtente.getEmail()) != null) {
 
                         System.out.println(
-                                "Email già utilizzata. Inserisci una nuova email:");
+                                "Email già utilizzata. Inserisci una nuova email:"
+                        );
+
                         mail3 = scanner.nextLine();
                         nuovoUtente.setEmail(mail3);
                     }
@@ -232,11 +269,14 @@ public class Main {
                     while (!gestioneUtenti.verificaPassword(password3)) {
 
                         System.out.println(
-                                "La password non rispetta i requisiti minimi. Inserire una nuova password");
+                                "La password non rispetta i requisiti minimi. Inserire una nuova password:"
+                        );
+
                         password3 = scanner.nextLine();
 
                         nuovoUtente.setPassword(
-                                PasswordUtil.hashPassword(password3));
+                                PasswordUtil.hashPassword(password3)
+                        );
                     }
 
                     // Registrazione del nuovo cliente
@@ -258,7 +298,7 @@ public class Main {
 
                 default:
                     System.out.println("Scelta non valida. Riprova.");
-                    continue;
+                    break;
             }
         }
     }
