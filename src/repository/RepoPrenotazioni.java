@@ -45,7 +45,8 @@ public class RepoPrenotazioni {
             "data_ora_proiezione",
             "numero_biglietti",
             "data_ora_prenotazione",
-            "posti_prenotati"
+            "posti_prenotati",
+            "data_ora_ultima_modifica"
     };
 
     /**
@@ -138,6 +139,23 @@ public class RepoPrenotazioni {
                     if (valoreDataOra != null && !valoreDataOra.isBlank()) {
                         dataOraPrenotazione = LocalDateTime.parse(
                                 valoreDataOra,
+                                FORMATO_DATA_ORA
+                        );
+                    }
+                }
+
+                LocalDateTime dataOraUltimaModifica = null;
+
+                if (record.isSet("data_ora_ultima_modifica")) {
+
+                    String valoreUltimaModifica =
+                            record.get("data_ora_ultima_modifica");
+
+                    if (valoreUltimaModifica != null
+                            && !valoreUltimaModifica.isBlank()) {
+
+                        dataOraUltimaModifica = LocalDateTime.parse(
+                                valoreUltimaModifica,
                                 FORMATO_DATA_ORA
                         );
                     }
@@ -245,6 +263,8 @@ public class RepoPrenotazioni {
                                 ? dataOraPrenotazione
                                 : LocalDateTime.now()
                 );
+
+                prenotazione.setDataOraUltimaModifica(dataOraUltimaModifica);
 
                 prenotazioni.add(prenotazione);
             }
@@ -486,7 +506,8 @@ public class RepoPrenotazioni {
                          .parse(reader)) {
 
                 aggiornamentoNecessario =
-                        !parser.getHeaderMap().containsKey("posti_prenotati");
+                        !parser.getHeaderMap().containsKey("posti_prenotati")
+                                || !parser.getHeaderMap().containsKey("data_ora_ultima_modifica");
 
                 if (!aggiornamentoNecessario) {
                     return true;
@@ -499,12 +520,26 @@ public class RepoPrenotazioni {
                     valori.add(record.get("codice_prenotazione"));
                     valori.add(record.get("email_cliente"));
                     valori.add(record.get("titolo_film"));
-                    valori.add(record.get("data_ora_proiezione"));
+                    valori.add(
+                            record.isSet("data_ora_prenotazione")
+                                    ? record.get("data_ora_prenotazione")
+                                    : ""
+                    );
+                    valori.add(
+                            record.isSet("posti_prenotati")
+                                    ? record.get("posti_prenotati")
+                                    : ""
+                    );
                     valori.add(record.get("numero_biglietti"));
 
                     valori.add(
                             record.isSet("data_ora_prenotazione")
                                     ? record.get("data_ora_prenotazione")
+                                    : ""
+                    );
+                    valori.add(
+                            record.isSet("data_ora_ultima_modifica")
+                                    ? record.get("data_ora_ultima_modifica")
                                     : ""
                     );
 
@@ -572,7 +607,11 @@ public class RepoPrenotazioni {
                     prenotazione.getNumeroBigliettiPrenotati(),
                     prenotazione.getDataOraPrenotazione()
                             .format(FORMATO_DATA_ORA),
-                    serializzaPosti(prenotazione.getPostiPrenotati())
+                    serializzaPosti(prenotazione.getPostiPrenotati()),
+                    prenotazione.getDataOraUltimaModifica() != null
+                            ? prenotazione.getDataOraUltimaModifica()
+                            .format(FORMATO_DATA_ORA)
+                            : ""
             );
 
             return true;
@@ -665,7 +704,11 @@ public class RepoPrenotazioni {
                         prenotazione.getNumeroBigliettiPrenotati(),
                         prenotazione.getDataOraPrenotazione()
                                 .format(FORMATO_DATA_ORA),
-                        serializzaPosti(prenotazione.getPostiPrenotati())
+                        serializzaPosti(prenotazione.getPostiPrenotati()),
+                        prenotazione.getDataOraUltimaModifica() != null
+                                ? prenotazione.getDataOraUltimaModifica()
+                                .format(FORMATO_DATA_ORA)
+                                : ""
                 );
             }
 
@@ -706,5 +749,20 @@ public class RepoPrenotazioni {
         }
 
         return risultati;
+    }
+
+    /**
+     * Aggiorna una prenotazione già presente nella repository.
+     *
+     * @param prenotazione prenotazione modificata
+     * @return true se l'aggiornamento è riuscito, false altrimenti
+     */
+    public boolean aggiornaPrenotazione(Prenotazione prenotazione) {
+
+        if (prenotazione == null || !prenotazioni.contains(prenotazione)) {
+            return false;
+        }
+
+        return salvaTutteLePrenotazioni();
     }
 }

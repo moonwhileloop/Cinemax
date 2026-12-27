@@ -27,6 +27,9 @@ public class Prenotazione {
     /** Data e ora in cui è stata effettuata la prenotazione. */
     private LocalDateTime dataOraPrenotazione;
 
+    /** Data e ora dell'ultima modifica della prenotazione. */
+    private LocalDateTime dataOraUltimaModifica;
+
     /** Elenco dei posti assegnati alla prenotazione. */
     private List<Posto> postiPrenotati;
 
@@ -152,6 +155,25 @@ public class Prenotazione {
     }
 
     /**
+     * Restituisce la data e l'ora dell'ultima modifica della prenotazione.
+     *
+     * @return data e ora dell'ultima modifica, oppure null se la prenotazione
+     *         non è mai stata modificata
+     */
+    public LocalDateTime getDataOraUltimaModifica() {
+        return dataOraUltimaModifica;
+    }
+
+    /**
+     * Imposta la data e l'ora dell'ultima modifica della prenotazione.
+     *
+     * @param dataOraUltimaModifica data e ora dell'ultima modifica
+     */
+    public void setDataOraUltimaModifica(LocalDateTime dataOraUltimaModifica) {
+        this.dataOraUltimaModifica = dataOraUltimaModifica;
+    }
+
+    /**
      * Restituisce una copia dell'elenco dei posti prenotati.
      *
      * @return lista dei posti assegnati alla prenotazione
@@ -192,6 +214,7 @@ public class Prenotazione {
                 ", numeroBigliettiPrenotati=" + getNumeroBigliettiPrenotati() +
                 ", postiPrenotati=" + postiPrenotati +
                 ", dataOraPrenotazione=" + dataOraPrenotazione +
+                ", dataOraUltimaModifica=" + dataOraUltimaModifica +
                 '}';
     }
 }

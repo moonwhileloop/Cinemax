@@ -99,27 +99,32 @@ public class Main {
                         password2 = scanner.nextLine();
                     }
 
-                    // Accesso all'area riservata in base al ruolo
-                    System.out.println("Ciao " + utente.getNome() + "!");
-
                     switch (utente.getRuolo()) {
 
                         case CLIENTE:
                             System.out.println("Accesso all'area clienti.");
+                            // Accesso all'area riservata in base al ruolo
+                            System.out.println("Ciao " + utente.getNome() + "!");
                             gestionePrenotazioni.avviaMenuCliente(utente);
                             break;
 
                         case PROIEZIONISTA:
                             System.out.println("Accesso all'area proiezionista.");
+                            // Accesso all'area riservata in base al ruolo
+                            System.out.println("Ciao " + utente.getNome() + "!");
                             gestioneProiezioni.avviaMenuProiezionista();
                             break;
 
                         case BIGLIETTAIO:
                             System.out.println("Accesso all'area biglietteria.");
+                            // Accesso all'area riservata in base al ruolo
+                            System.out.println("Ciao " + utente.getNome() + "!");
                             break;
 
                         case ADMIN:
                             System.out.println("Accesso all'area amministrativa IT.");
+                            // Accesso all'area riservata in base al ruolo
+                            System.out.println("Ciao " + utente.getNome() + "!");
                             break;
                     }
 
