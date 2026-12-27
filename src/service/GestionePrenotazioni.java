@@ -518,14 +518,16 @@ public class GestionePrenotazioni {
             while (true) {
 
                 dataInizio = leggiDataRicerca(
-                        "Inserisci la data iniziale (dd/MM/yyyy): "
+                        "Inserisci la data iniziale (dd/MM/yyyy, INVIO per omettere): "
                 );
 
                 dataFine = leggiDataRicerca(
-                        "Inserisci la data finale (dd/MM/yyyy): "
+                        "Inserisci la data finale (dd/MM/yyyy, INVIO per omettere): "
                 );
 
-                if (dataInizio.isAfter(dataFine)) {
+                // Verifica l'intervallo solo se entrambe le date sono presenti.
+                if (dataInizio != null && dataFine != null
+                        && dataInizio.isAfter(dataFine)) {
 
                     System.out.println(
                             "La data iniziale non può essere successiva alla data finale."
@@ -688,13 +690,12 @@ public class GestionePrenotazioni {
     }
 
     /**
-     * Acquisisce una data e ne verifica il formato e la validità.
-     * Accetta esclusivamente date odierne o future e ripete
-     * la richiesta in caso di formato errato o data antecedente
-     * alla data corrente.
+     * Acquisisce una data facoltativa e ne verifica il formato e la validità.
+     * Accetta date odierne o future e restituisce null se l'utente
+     * lascia il campo vuoto.
      *
      * @param messaggio messaggio da visualizzare prima dell'inserimento
-     * @return data acquisita come oggetto LocalDate
+     * @return data acquisita oppure null se il campo viene lasciato vuoto
      */
     private LocalDate leggiDataRicerca(String messaggio) {
 
@@ -702,6 +703,11 @@ public class GestionePrenotazioni {
 
             System.out.print(messaggio);
             String dataInserita = scanner.nextLine().trim();
+
+            // Se il campo è vuoto, non applica questo limite temporale.
+            if (dataInserita.isBlank()) {
+                return null;
+            }
 
             try {
                 LocalDate data = LocalDate.parse(dataInserita, FORMATO_DATA);
