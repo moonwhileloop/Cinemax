@@ -33,7 +33,11 @@ public class Main {
                 new GestioneUtenti(repoUtenti);
 
         GestioneProiezioni gestioneProiezioni =
-                new GestioneProiezioni(repoProiezioni, scanner);
+                new GestioneProiezioni(
+                        repoProiezioni,
+                        repoPrenotazioni,
+                        scanner
+                );
 
         GestionePrenotazioni gestionePrenotazioni =
                 new GestionePrenotazioni(

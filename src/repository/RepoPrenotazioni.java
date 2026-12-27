@@ -24,6 +24,15 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Gestisce la persistenza e il recupero delle prenotazioni del cinema.
+ *
+ * Il repository consente di registrare, cercare, aggiornare ed eliminare
+ * le prenotazioni, gestendo l'assegnazione e la disponibilità dei posti
+ * per ciascuna proiezione.
+ *
+ * Le prenotazioni vengono caricate e salvate tramite un file CSV.
+ */
 public class RepoPrenotazioni {
 
     private final List<Prenotazione> prenotazioni;
@@ -84,9 +93,10 @@ public class RepoPrenotazioni {
     }
 
     /**
-     * Restituisce una copia della lista delle prenotazioni.
+     * Restituisce una copia della lista delle prenotazioni presenti
+     * nel repository.
      *
-     * @return lista delle prenotazioni
+     * @return nuova lista contenente le prenotazioni registrate
      */
     public List<Prenotazione> getPrenotazioni() {
         return new ArrayList<>(prenotazioni);
@@ -94,8 +104,16 @@ public class RepoPrenotazioni {
 
     /**
      * Carica le prenotazioni dal file CSV.
-     * Le vecchie prenotazioni prive dei posti assegnati vengono
-     * migrate automaticamente assegnando i primi posti disponibili.
+     *
+     * Verifica l'esistenza del cliente e della proiezione associati a ciascuna
+     * prenotazione, controlla la validità dei posti e impedisce conflitti
+     * con posti già occupati.
+     *
+     * Le prenotazioni appartenenti al vecchio formato CSV, prive dei posti
+     * assegnati, vengono migrate automaticamente attribuendo i primi posti
+     * disponibili.
+     *
+     * Le prenotazioni non valide o non caricabili vengono ignorate.
      */
     private void caricaPrenotazioni() {
 
@@ -305,7 +323,8 @@ public class RepoPrenotazioni {
     }
 
     /**
-     * Calcola il numero di biglietti già prenotati per una proiezione.
+     * Calcola il numero totale di biglietti prenotati per una proiezione,
+     * contando i posti attualmente occupati.
      *
      * @param proiezione proiezione da verificare
      * @return numero totale di biglietti prenotati
@@ -340,10 +359,12 @@ public class RepoPrenotazioni {
     }
 
     /**
-     * Restituisce tutti i posti ancora disponibili per una proiezione.
+     * Individua tutti i posti ancora liberi nella sala per una determinata
+     * proiezione, escludendo quelli già occupati dalle prenotazioni esistenti.
      *
      * @param proiezione proiezione da verificare
-     * @return lista dei posti liberi
+     * @return lista dei posti disponibili, oppure lista vuota se la proiezione
+     *         è null
      */
     public List<Posto> getPostiDisponibili(Proiezioni proiezione) {
 
@@ -383,10 +404,15 @@ public class RepoPrenotazioni {
     }
 
     /**
-     * Aggiunge una nuova prenotazione e la salva nel CSV.
+     * Registra una nuova prenotazione nel repository e nel file CSV.
      *
-     * @param prenotazione prenotazione da aggiungere
-     * @return true se l'inserimento è riuscito
+     * Verifica la validità dei dati, l'unicità del codice di prenotazione,
+     * la corrispondenza tra numero di biglietti e posti selezionati,
+     * l'assenza di posti già occupati e di selezioni duplicate.
+     *
+     * @param prenotazione prenotazione da registrare
+     * @return true se la prenotazione è stata salvata correttamente,
+     *         false altrimenti
      */
     public boolean aggiungiPrenotazione(Prenotazione prenotazione) {
 
@@ -462,10 +488,14 @@ public class RepoPrenotazioni {
     }
 
     /**
-     * Verifica che il CSV abbia tutte le intestazioni richieste.
-     * Se necessario, aggiorna il formato conservando le righe esistenti.
+     * Verifica che il file CSV contenga le intestazioni previste dal formato
+     * attuale.
      *
-     * @return true se l'intestazione è corretta
+     * Se il file non esiste o è vuoto, crea il CSV con le intestazioni corrette.
+     * Se necessario, aggiorna il formato del file conservando i dati esistenti.
+     *
+     * @return true se il formato del CSV è stato verificato o aggiornato
+     *         correttamente, false in caso di errore
      */
     private boolean aggiornaIntestazioneCSV() {
 
@@ -645,10 +675,14 @@ public class RepoPrenotazioni {
     }
 
     /**
-     * Elimina una prenotazione tramite il suo codice.
+     * Elimina una prenotazione dal repository e aggiorna il file CSV.
      *
-     * @param codicePrenotazione codice della prenotazione
-     * @return true se l'eliminazione è riuscita
+     * Se il salvataggio non riesce, ripristina la prenotazione nella lista
+     * del repository.
+     *
+     * @param codicePrenotazione codice identificativo della prenotazione
+     * @return true se l'eliminazione è stata completata correttamente,
+     *         false altrimenti
      */
     public boolean eliminaPrenotazione(String codicePrenotazione) {
 
@@ -752,10 +786,12 @@ public class RepoPrenotazioni {
     }
 
     /**
-     * Aggiorna una prenotazione già presente nella repository.
+     * Salva nel file CSV le modifiche apportate a una prenotazione
+     * già presente nel repository.
      *
      * @param prenotazione prenotazione modificata
-     * @return true se l'aggiornamento è riuscito, false altrimenti
+     * @return true se il salvataggio è riuscito, false se la prenotazione
+     *         non è presente nel repository o si è verificato un errore
      */
     public boolean aggiornaPrenotazione(Prenotazione prenotazione) {
 
@@ -764,5 +800,29 @@ public class RepoPrenotazioni {
         }
 
         return salvaTutteLePrenotazioni();
+    }
+
+    /**
+     * Verifica se nel repository è presente almeno una prenotazione
+     * associata alla proiezione indicata.
+     *
+     * @param proiezione proiezione da verificare
+     * @return true se esiste almeno una prenotazione associata,
+     *         false altrimenti
+     */
+    public boolean esistonoPrenotazioniPerProiezione(Proiezioni proiezione) {
+
+        if (proiezione == null) {
+            return false;
+        }
+
+        for (Prenotazione prenotazione : prenotazioni) {
+
+            if (prenotazione.getProiezione() == proiezione) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

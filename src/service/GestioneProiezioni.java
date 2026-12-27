@@ -3,6 +3,7 @@ package service;
 import model.Film;
 import model.Proiezioni;
 import repository.RepoProiezioni;
+import repository.RepoPrenotazioni;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -12,9 +13,20 @@ import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
 import java.util.Scanner;
 
+/**
+ * Gestisce le operazioni relative alla programmazione delle proiezioni
+ * cinematografiche riservate al proiezionista.
+ *
+ * Consente di aggiungere, modificare ed eliminare le proiezioni,
+ * interagendo con i repository delle proiezioni e delle prenotazioni.
+ *
+ * Impedisce la modifica e l'eliminazione delle proiezioni associate
+ * ad almeno una prenotazione, preservando la coerenza dei dati.
+ */
 public class GestioneProiezioni {
 
     private final RepoProiezioni repoProiezioni;
+    private final RepoPrenotazioni repoPrenotazioni;
     private final Scanner scanner;
 
     private static final DateTimeFormatter FORMATO_DATA_ORA =
@@ -30,18 +42,27 @@ public class GestioneProiezioni {
                     .withResolverStyle(ResolverStyle.STRICT);
 
     /**
-     * Costruttore della classe.
+     * Inizializza il servizio per la gestione delle proiezioni.
      *
-     * @param repoProiezioni repository delle proiezioni
-     * @param scanner scanner per leggere gli input dell'utente
+     * @param repoProiezioni repository utilizzato per gestire le proiezioni
+     * @param repoPrenotazioni repository utilizzato per verificare le prenotazioni associate
+     * @param scanner scanner utilizzato per leggere gli input del proiezionista
      */
-    public GestioneProiezioni(RepoProiezioni repoProiezioni, Scanner scanner) {
+    public GestioneProiezioni(
+            RepoProiezioni repoProiezioni,
+            RepoPrenotazioni repoPrenotazioni,
+            Scanner scanner) {
+
         this.repoProiezioni = repoProiezioni;
+        this.repoPrenotazioni = repoPrenotazioni;
         this.scanner = scanner;
     }
 
     /**
-     * Avvia il menu riservato al proiezionista.
+     * Avvia il menu riservato al proiezionista e gestisce le operazioni
+     * disponibili: aggiunta, modifica ed eliminazione delle proiezioni.
+     *
+     * Il menu rimane attivo fino alla selezione dell'opzione di logout.
      */
     public void avviaMenuProiezionista() {
 
@@ -68,8 +89,12 @@ public class GestioneProiezioni {
     }
 
     /**
-     * Permette al proiezionista di inserire un film
-     * e programmarne una proiezione.
+     * Permette al proiezionista di programmare una nuova proiezione.
+     *
+     * Cerca il film nel catalogo esistente e, se non presente,
+     * ne acquisisce i dati per creare un nuovo oggetto Film.
+     * Successivamente richiede la data, l'ora e il prezzo del biglietto
+     * e delega al repository l'inserimento della nuova proiezione.
      */
     public void aggiungiProiezione() {
 
@@ -123,8 +148,17 @@ public class GestioneProiezioni {
         repoProiezioni.aggiungiProiezione(nuovaProiezione);
     }
 
+
     /**
      * Permette al proiezionista di modificare una proiezione esistente.
+     *
+     * Identifica la proiezione tramite il titolo del film e la data e ora
+     * di inizio. Prima di consentire le modifiche, verifica che non esistano
+     * prenotazioni associate alla proiezione.
+     *
+     * Se sono presenti prenotazioni, l'operazione viene interrotta.
+     * In caso contrario, permette di modificare il titolo del film,
+     * la data, l'orario o il prezzo del biglietto.
      */
     public void modificaProiezione() {
 
@@ -143,6 +177,15 @@ public class GestioneProiezioni {
 
         if (proiezione == null) {
             System.out.println("Proiezione non trovata. Verifica titolo e data/ora.");
+            return;
+        }
+
+        // Verifica che non esistano prenotazioni associate alla proiezione.
+        if (repoPrenotazioni.esistonoPrenotazioniPerProiezione(proiezione)) {
+            System.out.println(
+                    "Impossibile modificare la proiezione: " +
+                            "sono presenti prenotazioni associate."
+            );
             return;
         }
 
@@ -181,6 +224,7 @@ public class GestioneProiezioni {
 
         } while (scelta != 0);
     }
+
 
     /**
      * Modifica il titolo del film associato alla proiezione.
@@ -252,6 +296,14 @@ public class GestioneProiezioni {
 
     /**
      * Permette al proiezionista di eliminare una proiezione esistente.
+     *
+     * Identifica la proiezione tramite il titolo del film e la data e ora
+     * di inizio. Prima di procedere, verifica che non esistano prenotazioni
+     * associate alla proiezione.
+     *
+     * Se sono presenti prenotazioni, l'eliminazione viene impedita.
+     * In caso contrario, richiede una conferma prima di delegare
+     * l'eliminazione al repository.
      */
     public void eliminaProiezione() {
 
@@ -262,6 +314,24 @@ public class GestioneProiezioni {
         LocalDateTime dataOra = leggiDataOra(
                 "Data e ora della proiezione (dd/MM/yyyy HH:mm): "
         );
+
+        Proiezioni proiezione = repoProiezioni.cercaProiezione(
+                titolo,
+                dataOra
+        );
+
+        if (proiezione == null) {
+            System.out.println("Proiezione non trovata.");
+            return;
+        }
+
+        if (repoPrenotazioni.esistonoPrenotazioniPerProiezione(proiezione)) {
+            System.out.println(
+                    "Impossibile eliminare la proiezione: " +
+                            "sono presenti prenotazioni associate."
+            );
+            return;
+        }
 
         System.out.print(
                 "Confermi l'eliminazione della proiezione? (s/n): "
@@ -377,6 +447,9 @@ public class GestioneProiezioni {
 
     /**
      * Legge una data futura nel formato dd/MM/yyyy.
+     *
+     * @param messaggio messaggio da mostrare all'utente
+     * @return data inserita
      */
     private LocalDate leggiData(String messaggio) {
 
@@ -403,7 +476,10 @@ public class GestioneProiezioni {
     }
 
     /**
-     * Legge un orario nel formato HH:mm.
+     * Legge un orario valido nel formato HH:mm.
+     *
+     * @param messaggio messaggio da mostrare all'utente
+     * @return orario inserito
      */
     private LocalTime leggiOrario(String messaggio) {
 
@@ -423,7 +499,8 @@ public class GestioneProiezioni {
     }
 
     /**
-     * Legge un prezzo strettamente positivo.
+     * Legge un prezzo strettamente positivo, accettando sia la virgola
+     * sia il punto come separatore decimale.
      *
      * @return prezzo del biglietto
      */
