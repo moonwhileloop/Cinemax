@@ -3,6 +3,7 @@ package test;
 import model.Utente;
 import repository.RepoUtenti;
 import service.GestioneUtenti;
+import java.util.Scanner;
 
 /**
  * Classe di test per verificare il corretto funzionamento
@@ -32,8 +33,11 @@ public class TestGestioneUtenti {
      */
     public static void main(String[] args) {
 
+        Scanner scanner = new Scanner(System.in);
+
         RepoUtenti repoUtenti = new RepoUtenti();
-        GestioneUtenti gestioneUtenti = new GestioneUtenti(repoUtenti);
+        GestioneUtenti gestioneUtenti =
+                new GestioneUtenti(repoUtenti, scanner);
 
         // Test 1: credenziali corrette
         Utente utente = gestioneUtenti.loginUtente(

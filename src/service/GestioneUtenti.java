@@ -2,8 +2,16 @@ package service;
 
 import model.Utente;
 import repository.RepoUtenti;
+import model.Ruolo;
+import Util.PasswordUtil;
+
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 
 import java.time.LocalDate;
+
+import java.util.Scanner;
 
 /**
  * Classe che gestisce le operazioni relative agli utenti del sistema CINEMAX.
@@ -16,20 +24,28 @@ import java.time.LocalDate;
 public class GestioneUtenti {
 
     private final RepoUtenti repoUtenti;
+    private final Scanner scanner;
 
     /**
-     * Crea un gestore degli utenti utilizzando la repository specificata.
+     * Crea un gestore degli utenti utilizzando la repository
+     * e lo Scanner specificati.
      *
      * @param repoUtenti repository utilizzata per accedere e gestire
      *                   i dati degli utenti
-     * @throws IllegalArgumentException se la repository è null
+     * @param scanner scanner utilizzato per acquisire i dati
+     *                inseriti dall'utente
+     * @throws IllegalArgumentException se la repository o lo Scanner
+     *                                   sono null
      */
-    public GestioneUtenti(RepoUtenti repoUtenti) {
-        if (repoUtenti == null) {
-            throw new IllegalArgumentException("La repository non può essere null.");
+    public GestioneUtenti(RepoUtenti repoUtenti, Scanner scanner) {
+        if (repoUtenti == null || scanner == null) {
+            throw new IllegalArgumentException(
+                    "La repository e lo Scanner non possono essere null."
+            );
         }
 
         this.repoUtenti = repoUtenti;
+        this.scanner = scanner;
     }
 
     /**
@@ -184,6 +200,188 @@ public class GestioneUtenti {
             return null;
 
         return repoUtenti.cercaPerUsername(username);
+    }
+
+    /**
+     * Avvia la procedura di registrazione di un nuovo cliente.
+     *
+     * <p>Richiede i dati personali e le credenziali dell'utente,
+     * verifica che i campi obbligatori siano compilati, controlla
+     * l'unicità di email e username e verifica i requisiti minimi
+     * di sicurezza della password.</p>
+     *
+     * <p>Se tutti i controlli vengono superati, registra il nuovo
+     * cliente nella repository.</p>
+     *
+     * @return il nuovo cliente registrato, oppure {@code null}
+     *         se la registrazione non è riuscita
+     */
+    public Utente avviaRegistrazioneCliente() {
+
+        System.out.println("Registrazione utente...");
+
+        System.out.println("Nome:");
+        String nome = scanner.nextLine();
+
+        System.out.println("Cognome:");
+        String cognome = scanner.nextLine();
+
+        System.out.println("Mail:");
+        String mail3 = scanner.nextLine();
+
+        System.out.println("Username:");
+        String username = scanner.nextLine();
+
+        // Controllo della data di nascita
+        DateTimeFormatter formatter = DateTimeFormatter
+                .ofPattern("dd/MM/uuuu")
+                .withResolverStyle(ResolverStyle.STRICT);
+
+        LocalDate dataNascita3 = null;
+
+        while (dataNascita3 == null) {
+            System.out.println("Data di nascita (gg/MM/aaaa):");
+            String dataNascita = scanner.nextLine();
+
+            try {
+                LocalDate dataInserita =
+                        LocalDate.parse(dataNascita, formatter);
+
+                if (verificaDataNascita(dataInserita)) {
+                    dataNascita3 = dataInserita;
+                } else {
+                    System.out.println(
+                            "Data di nascita non valida. Riprova!"
+                    );
+                }
+
+            } catch (DateTimeParseException e) {
+                System.out.println(
+                        "Data non valida. Inserire una data nel formato gg/MM/aaaa."
+                );
+            }
+        }
+
+        System.out.println("Domicilio:");
+        String domicilio = scanner.nextLine();
+
+        System.out.println(
+                "Password:\n(La password deve rispettare i seguenti requisiti:" +
+                        "\n - minimo 8 caratteri;" +
+                        "\n - almeno una lettera maiuscola;" +
+                        "\n - almeno un numero;" +
+                        "\n - almeno un carattere speciale.)"
+        );
+
+        String password3 = scanner.nextLine();
+
+        Utente nuovoUtente = new Utente(
+                nome,
+                cognome,
+                mail3,
+                username,
+                PasswordUtil.hashPassword(password3),
+                dataNascita3,
+                domicilio,
+                Ruolo.CLIENTE
+        );
+
+        // Controllo dei campi obbligatori
+        String campoMancante;
+
+        while ((campoMancante =
+                verificaCampiObbligatori(nuovoUtente)) != null) {
+
+            System.out.println(
+                    "Il campo " + campoMancante +
+                            " è obbligatorio. Inseriscilo nuovamente:"
+            );
+
+            switch (campoMancante) {
+
+                case "nome":
+                    nome = scanner.nextLine();
+                    nuovoUtente.setNome(nome);
+                    break;
+
+                case "cognome":
+                    cognome = scanner.nextLine();
+                    nuovoUtente.setCognome(cognome);
+                    break;
+
+                case "email":
+                    mail3 = scanner.nextLine();
+                    nuovoUtente.setEmail(mail3);
+                    break;
+
+                case "username":
+                    username = scanner.nextLine();
+                    nuovoUtente.setUsername(username);
+                    break;
+
+                case "domicilio":
+                    domicilio = scanner.nextLine();
+                    nuovoUtente.setDomicilio(domicilio);
+                    break;
+
+                case "password":
+                    password3 = scanner.nextLine();
+                    nuovoUtente.setPassword(
+                            PasswordUtil.hashPassword(password3)
+                    );
+                    break;
+            }
+        }
+
+        // Controllo dello username duplicato
+        while (cercaUtentePerUsername(
+                nuovoUtente.getUsername()) != null) {
+
+            System.out.println(
+                    "Username già utilizzato. Inserisci un nuovo username:"
+            );
+
+            username = scanner.nextLine();
+            nuovoUtente.setUsername(username);
+        }
+
+        // Controllo dell'email duplicata
+        while (cercaUtentePerMail(
+                nuovoUtente.getEmail()) != null) {
+
+            System.out.println(
+                    "Email già utilizzata. Inserisci una nuova email:"
+            );
+
+            mail3 = scanner.nextLine();
+            nuovoUtente.setEmail(mail3);
+        }
+
+        // Controllo dei requisiti minimi della password
+        while (!verificaPassword(password3)) {
+
+            System.out.println(
+                    "La password non rispetta i requisiti minimi. Inserire una nuova password:"
+            );
+
+            password3 = scanner.nextLine();
+
+            nuovoUtente.setPassword(
+                    PasswordUtil.hashPassword(password3)
+            );
+        }
+
+        // Registrazione del nuovo cliente
+        boolean registrazioneRiuscita =
+                registrazioneCliente(nuovoUtente);
+
+        if (registrazioneRiuscita) {
+            System.out.println("Registrazione completata!");
+            return nuovoUtente;
+        } else {
+            System.out.println("Registrazione non riuscita.");
+            return null;
+        }
     }
 
 }

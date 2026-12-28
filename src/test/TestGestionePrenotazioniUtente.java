@@ -11,6 +11,7 @@ import repository.RepoUtenti;
 import service.GestionePrenotazioni;
 import model.Posto;
 import java.util.List;
+import service.GestioneUtenti;
 
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
@@ -98,9 +99,15 @@ public class TestGestionePrenotazioniUtente {
 
             System.setOut(outputTest);
 
+            GestioneUtenti gestioneUtenti = new GestioneUtenti(
+                    repoUtenti,
+                    scanner
+            );
+
             GestionePrenotazioni gestione = new GestionePrenotazioni(
                     repoPrenotazioni,
                     repoProiezioni,
+                    gestioneUtenti,
                     scanner
             );
 

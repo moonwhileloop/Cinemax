@@ -33,6 +33,7 @@ public class GestionePrenotazioni {
     private final RepoPrenotazioni repoPrenotazioni;
     private final RepoProiezioni repoProiezioni;
     private final RicercaProiezioni ricercaProiezioni;
+    private final GestioneUtenti gestioneUtenti;
     private final Scanner scanner;
 
     private static final DateTimeFormatter FORMATO_DATA =
@@ -44,21 +45,24 @@ public class GestionePrenotazioni {
 
     /**
      * Inizializza il servizio per la gestione delle prenotazioni,
-     * collegandolo ai repository necessari e creando il servizio
-     * dedicato alla ricerca delle proiezioni.
+     * collegandolo ai repository e ai servizi necessari e creando
+     * il servizio dedicato alla ricerca delle proiezioni.
      *
      * @param repoPrenotazioni repository per la gestione delle prenotazioni
      * @param repoProiezioni repository per il recupero delle proiezioni
+     * @param gestioneUtenti servizio per la gestione e la registrazione degli utenti
      * @param scanner scanner per l'acquisizione dei dati da tastiera
      */
     public GestionePrenotazioni(
             RepoPrenotazioni repoPrenotazioni,
             RepoProiezioni repoProiezioni,
+            GestioneUtenti gestioneUtenti,
             Scanner scanner) {
 
         this.repoPrenotazioni = repoPrenotazioni;
         this.repoProiezioni = repoProiezioni;
         this.ricercaProiezioni = new RicercaProiezioni(repoProiezioni);
+        this.gestioneUtenti = gestioneUtenti;
         this.scanner = scanner;
     }
 
@@ -66,8 +70,11 @@ public class GestionePrenotazioni {
      * Avvia il menu dell'area clienti e gestisce le operazioni
      * selezionate dall'utente.
      * Il menu rimane attivo fino alla richiesta di logout.
+     * Può essere avviato dopo l'autenticazione oppure direttamente
+     * dopo la registrazione di un nuovo cliente.
      *
-     * @param cliente cliente autenticato che accede all'area riservata
+     * @param cliente cliente autenticato o appena registrato
+     *                che accede all'area riservata
      */
     public void avviaMenuCliente(Utente cliente) {
 
@@ -88,7 +95,7 @@ public class GestionePrenotazioni {
                 switch (scelta) {
 
                     case 1:
-                        ricercaProiezioni(cliente);
+                        ricercaProiezioni(cliente, false);
                         break;
 
                     case 2:
@@ -105,6 +112,63 @@ public class GestionePrenotazioni {
 
                     case 0:
                         System.out.println("Logout effettuato.");
+                        break;
+
+                    default:
+                        System.out.println("Scelta non valida.");
+                }
+
+            } catch (NumberFormatException e) {
+                scelta = -1;
+                System.out.println("Numero non valido.");
+            }
+
+        } while (scelta != 0);
+    }
+
+    /**
+     * Avvia il menu dell'area Guest e gestisce le operazioni
+     * selezionate dall'utente.
+     * Permette di cercare le proiezioni senza effettuare prenotazioni
+     * e di registrarsi come nuovo cliente.
+     * In caso di registrazione completata, avvia direttamente
+     * il menu dell'area Cliente.
+     * Al termine della sessione Cliente, il controllo ritorna
+     * al menu principale.
+     *
+     * Il menu rimane attivo fino alla richiesta di ritorno
+     * al menu principale o al completamento della registrazione
+     * e della successiva sessione Cliente.
+     */
+    public void avviaMenuGuest() {
+
+        int scelta;
+
+        do {
+            System.out.println("1. Cerca proiezioni");
+            System.out.println("2. Registrati");
+            System.out.println("0. Torna al menu principale");
+
+            try {
+                scelta = Integer.parseInt(scanner.nextLine());
+
+                switch (scelta) {
+
+                    case 1:
+                        ricercaProiezioni(null, true);
+                        break;
+
+                    case 2:
+                        Utente clienteRegistrato = gestioneUtenti.avviaRegistrazioneCliente();
+
+                        if (clienteRegistrato != null) {
+                            avviaMenuCliente(clienteRegistrato);
+                            scelta = 0;
+                        }
+                        break;
+
+                    case 0:
+                        System.out.println("Ritorno al menu principale.");
                         break;
 
                     default:
@@ -481,17 +545,25 @@ public class GestionePrenotazioni {
     }
 
     /**
-     * Gestisce la ricerca delle proiezioni da parte del cliente.
-     * Permette di utilizzare singolarmente o combinare i filtri
-     * relativi a titolo, genere, intervallo di date e fascia di prezzo.
+     * Gestisce la ricerca delle proiezioni da parte di un cliente o di un Guest.
+     * <p>
+     * Permette di utilizzare singolarmente o combinare i filtri relativi a
+     * titolo, genere, intervallo di date e fascia di prezzo.
      * Recupera le proiezioni future corrispondenti ai criteri inseriti,
-     * esclude quelle prive di posti disponibili e mostra i risultati.
-     * Permette infine al cliente di selezionare una proiezione
-     * e avviare la procedura di prenotazione.
+     * escludendo quelle prive di posti disponibili, e mostra i risultati.
+     * <p>
+     * Permette di selezionare una proiezione:
+     * <ul>
+     *     <li>Il cliente autenticato può procedere con la prenotazione.</li>
+     *     <li>Il Guest può consultare i dettagli del film e della proiezione,
+     *     senza poter effettuare prenotazioni.</li>
+     * </ul>
      *
-     * @param cliente cliente che effettua la ricerca
+     * @param cliente cliente autenticato che effettua la ricerca; null se
+     *                la ricerca viene effettuata da un Guest
+     * @param guest indica se la ricerca viene effettuata in modalità Guest
      */
-    private void ricercaProiezioni(Utente cliente) {
+    public void ricercaProiezioni(Utente cliente, boolean guest) {
 
         System.out.println("\n===== RICERCA PROIEZIONI =====");
 
@@ -660,7 +732,41 @@ public class GestionePrenotazioni {
         Proiezioni proiezioneScelta =
                 proiezioniDisponibili.get(scelta - 1);
 
-        completaPrenotazione(cliente, proiezioneScelta);
+        if (guest) {
+            // Il Guest può soltanto consultare i dettagli.
+            System.out.println("\n===== DETTAGLI PROIEZIONE =====");
+
+            System.out.println("Titolo: "
+                    + proiezioneScelta.getFilm().getTitolo());
+
+            System.out.println("Genere: "
+                    + proiezioneScelta.getFilm().getGenere());
+
+            System.out.println("Regista: "
+                    + proiezioneScelta.getFilm().getRegista());
+
+            System.out.println("Anno: "
+                    + proiezioneScelta.getFilm().getAnno());
+
+            System.out.println("Durata: "
+                    + proiezioneScelta.getFilm().getDurata() + " minuti");
+
+            System.out.println("Età minima: "
+                    + proiezioneScelta.getFilm().getEtaMinima() + " anni");
+
+            System.out.println("Data e ora: "
+                    + proiezioneScelta.getDataEoraInizio()
+                    .format(FORMATO_DATA_ORA));
+
+            System.out.printf("Costo biglietto: %.2f €%n",
+                    proiezioneScelta.getCostoBiglietto());
+
+            System.out.println("Posti liberi: "
+                    + repoPrenotazioni.getPostiDisponibili(proiezioneScelta).size());
+
+        } else {
+            completaPrenotazione(cliente, proiezioneScelta);
+        }
     }
 
     /**

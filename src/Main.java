@@ -30,7 +30,7 @@ public class Main {
 
         // Inizializzazione dei servizi
         GestioneUtenti gestioneUtenti =
-                new GestioneUtenti(repoUtenti);
+                new GestioneUtenti(repoUtenti, scanner);
 
         GestioneProiezioni gestioneProiezioni =
                 new GestioneProiezioni(
@@ -39,12 +39,9 @@ public class Main {
                         scanner
                 );
 
-        GestionePrenotazioni gestionePrenotazioni =
-                new GestionePrenotazioni(
-                        repoPrenotazioni,
-                        repoProiezioni,
-                        scanner
-                );
+        GestionePrenotazioni gestionePrenotazioni = new GestionePrenotazioni(
+                repoPrenotazioni, repoProiezioni, gestioneUtenti, scanner
+        );
 
         System.out.println("BENVENUTI IN CINEMAX!");
         System.out.println("SELEZIONARE UN'OPZIONE\n");
@@ -68,6 +65,7 @@ public class Main {
 
                 case 1:
                     System.out.println("Accesso come Guest...");
+                    gestionePrenotazioni.avviaMenuGuest();
                     break;
 
                 case 2:
@@ -135,169 +133,7 @@ public class Main {
                     break;
 
                 case 3:
-                    System.out.println("Registrazione utente...");
-
-                    System.out.println("Nome:");
-                    String nome = scanner.nextLine();
-
-                    System.out.println("Cognome:");
-                    String cognome = scanner.nextLine();
-
-                    System.out.println("Mail:");
-                    String mail3 = scanner.nextLine();
-
-                    System.out.println("Username:");
-                    String username = scanner.nextLine();
-
-                    // Controllo della data di nascita
-                    DateTimeFormatter formatter = DateTimeFormatter
-                            .ofPattern("dd/MM/uuuu")
-                            .withResolverStyle(ResolverStyle.STRICT);
-
-                    LocalDate dataNascita3 = null;
-
-                    while (dataNascita3 == null) {
-                        System.out.println("Data di nascita (gg/MM/aaaa):");
-                        String dataNascita = scanner.nextLine();
-
-                        try {
-                            LocalDate dataInserita =
-                                    LocalDate.parse(dataNascita, formatter);
-
-                            if (gestioneUtenti.verificaDataNascita(dataInserita)) {
-                                dataNascita3 = dataInserita;
-                            } else {
-                                System.out.println(
-                                        "Data di nascita non valida. Riprova!"
-                                );
-                            }
-
-                        } catch (DateTimeParseException e) {
-                            System.out.println(
-                                    "Data non valida. Inserire una data nel formato gg/MM/aaaa."
-                            );
-                        }
-                    }
-
-                    System.out.println("Domicilio:");
-                    String domicilio = scanner.nextLine();
-
-                    System.out.println(
-                            "Password:\n(La password deve rispettare i seguenti requisiti:" +
-                                    "\n - minimo 8 caratteri;" +
-                                    "\n - almeno una lettera maiuscola;" +
-                                    "\n - almeno un numero;" +
-                                    "\n - almeno un carattere speciale.)"
-                    );
-
-                    String password3 = scanner.nextLine();
-
-                    Utente nuovoUtente = new Utente(
-                            nome,
-                            cognome,
-                            mail3,
-                            username,
-                            PasswordUtil.hashPassword(password3),
-                            dataNascita3,
-                            domicilio,
-                            Ruolo.CLIENTE
-                    );
-
-                    // Controllo dei campi obbligatori
-                    String campoMancante;
-
-                    while ((campoMancante =
-                            gestioneUtenti.verificaCampiObbligatori(nuovoUtente)) != null) {
-
-                        System.out.println(
-                                "Il campo " + campoMancante +
-                                        " è obbligatorio. Inseriscilo nuovamente:"
-                        );
-
-                        switch (campoMancante) {
-
-                            case "nome":
-                                nome = scanner.nextLine();
-                                nuovoUtente.setNome(nome);
-                                break;
-
-                            case "cognome":
-                                cognome = scanner.nextLine();
-                                nuovoUtente.setCognome(cognome);
-                                break;
-
-                            case "email":
-                                mail3 = scanner.nextLine();
-                                nuovoUtente.setEmail(mail3);
-                                break;
-
-                            case "username":
-                                username = scanner.nextLine();
-                                nuovoUtente.setUsername(username);
-                                break;
-
-                            case "domicilio":
-                                domicilio = scanner.nextLine();
-                                nuovoUtente.setDomicilio(domicilio);
-                                break;
-
-                            case "password":
-                                password3 = scanner.nextLine();
-                                nuovoUtente.setPassword(
-                                        PasswordUtil.hashPassword(password3)
-                                );
-                                break;
-                        }
-                    }
-
-                    // Controllo dello username duplicato
-                    while (gestioneUtenti.cercaUtentePerUsername(
-                            nuovoUtente.getUsername()) != null) {
-
-                        System.out.println(
-                                "Username già utilizzato. Inserisci un nuovo username:"
-                        );
-
-                        username = scanner.nextLine();
-                        nuovoUtente.setUsername(username);
-                    }
-
-                    // Controllo dell'email duplicata
-                    while (gestioneUtenti.cercaUtentePerMail(
-                            nuovoUtente.getEmail()) != null) {
-
-                        System.out.println(
-                                "Email già utilizzata. Inserisci una nuova email:"
-                        );
-
-                        mail3 = scanner.nextLine();
-                        nuovoUtente.setEmail(mail3);
-                    }
-
-                    // Controllo dei requisiti minimi della password
-                    while (!gestioneUtenti.verificaPassword(password3)) {
-
-                        System.out.println(
-                                "La password non rispetta i requisiti minimi. Inserire una nuova password:"
-                        );
-
-                        password3 = scanner.nextLine();
-
-                        nuovoUtente.setPassword(
-                                PasswordUtil.hashPassword(password3)
-                        );
-                    }
-
-                    // Registrazione del nuovo cliente
-                    boolean registrazioneRiuscita =
-                            gestioneUtenti.registrazioneCliente(nuovoUtente);
-
-                    if (registrazioneRiuscita) {
-                        System.out.println("Registrazione completata!");
-                    } else {
-                        System.out.println("Registrazione non riuscita.");
-                    }
-
+                    gestioneUtenti.avviaRegistrazioneCliente();
                     break;
 
                 case 0:
