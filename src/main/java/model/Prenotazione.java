@@ -1,4 +1,3 @@
-
 package model;
 
 import java.time.LocalDateTime;
@@ -9,9 +8,9 @@ import java.util.List;
  * Rappresenta una prenotazione effettuata da un cliente per una determinata
  * proiezione cinematografica.
  *
- * Ogni prenotazione contiene un codice identificativo, il cliente che l'ha
+ * <p>Ogni prenotazione contiene un codice identificativo, il cliente che l'ha
  * effettuata, la proiezione scelta, i posti assegnati e la data e l'ora
- * in cui è stata effettuata.
+ * in cui è stata effettuata.</p>
  */
 public class Prenotazione {
 
@@ -34,9 +33,10 @@ public class Prenotazione {
     private List<Posto> postiPrenotati;
 
     /**
-     * Crea una prenotazione con posti assegnati.
-     * La data e l'ora vengono impostate automaticamente al momento
-     * della creazione.
+     * Crea una nuova prenotazione con i posti assegnati.
+     *
+     * <p>La data e l'ora della prenotazione vengono impostate
+     * automaticamente al momento della creazione.</p>
      *
      * @param codicePrenotazione codice identificativo della prenotazione
      * @param cliente cliente che effettua la prenotazione
@@ -51,8 +51,11 @@ public class Prenotazione {
     }
 
     /**
-     * Crea una prenotazione con posti assegnati, specificando
-     * la data e l'ora in cui è stata effettuata.
+     * Crea una nuova prenotazione con i posti assegnati,
+     * specificando la data e l'ora in cui è stata effettuata.
+     *
+     * <p>L'elenco dei posti viene copiato per evitare che modifiche
+     * alla lista originale alterino direttamente la prenotazione.</p>
      *
      * @param codicePrenotazione codice identificativo della prenotazione
      * @param cliente cliente che effettua la prenotazione
@@ -127,8 +130,9 @@ public class Prenotazione {
 
     /**
      * Restituisce il numero di biglietti prenotati.
-     * Il numero viene ricavato automaticamente dalla quantità
-     * di posti assegnati.
+     *
+     * <p>Il numero viene ricavato automaticamente dalla quantità
+     * di posti assegnati alla prenotazione.</p>
      *
      * @return numero di biglietti prenotati
      */
@@ -137,7 +141,7 @@ public class Prenotazione {
     }
 
     /**
-     * Restituisce la data e l'ora della prenotazione.
+     * Restituisce la data e l'ora in cui è stata effettuata la prenotazione.
      *
      * @return data e ora della prenotazione
      */
@@ -157,8 +161,8 @@ public class Prenotazione {
     /**
      * Restituisce la data e l'ora dell'ultima modifica della prenotazione.
      *
-     * @return data e ora dell'ultima modifica, oppure null se la prenotazione
-     *         non è mai stata modificata
+     * @return data e ora dell'ultima modifica oppure {@code null}
+     *         se la prenotazione non è mai stata modificata
      */
     public LocalDateTime getDataOraUltimaModifica() {
         return dataOraUltimaModifica;
@@ -176,7 +180,10 @@ public class Prenotazione {
     /**
      * Restituisce una copia dell'elenco dei posti prenotati.
      *
-     * @return lista dei posti assegnati alla prenotazione
+     * <p>La copia impedisce che modifiche alla lista restituita
+     * alterino direttamente l'elenco interno della prenotazione.</p>
+     *
+     * @return copia della lista dei posti assegnati alla prenotazione
      */
     public List<Posto> getPostiPrenotati() {
         return new ArrayList<>(postiPrenotati);
@@ -185,6 +192,9 @@ public class Prenotazione {
     /**
      * Modifica l'elenco dei posti assegnati alla prenotazione.
      *
+     * <p>L'elenco ricevuto viene copiato per evitare riferimenti
+     * diretti alla lista originale.</p>
+     *
      * @param postiPrenotati nuovo elenco dei posti
      */
     public void setPostiPrenotati(List<Posto> postiPrenotati) {
@@ -192,7 +202,8 @@ public class Prenotazione {
     }
 
     /**
-     * Calcola il costo complessivo della prenotazione.
+     * Calcola il costo complessivo della prenotazione moltiplicando
+     * il costo unitario del biglietto per il numero di posti prenotati.
      *
      * @return costo totale della prenotazione
      */
@@ -201,7 +212,9 @@ public class Prenotazione {
     }
 
     /**
-     * Restituisce una rappresentazione testuale della prenotazione.
+     * Restituisce una rappresentazione testuale della prenotazione,
+     * contenente il codice identificativo, il cliente, la proiezione,
+     * il numero di biglietti, i posti prenotati e le date di riferimento.
      *
      * @return rappresentazione testuale della prenotazione
      */

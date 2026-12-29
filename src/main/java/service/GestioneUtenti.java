@@ -14,12 +14,17 @@ import java.time.LocalDate;
 import java.util.Scanner;
 
 /**
- * Classe che gestisce le operazioni relative agli utenti del sistema CINEMAX.
+ * Gestisce le operazioni relative agli utenti del sistema CINEMAX.
  *
- * <p>Si occupa della registrazione, dell'autenticazione,
- * della ricerca e della validazione dei dati degli utenti,
- * delegando l'accesso e la gestione dei dati alla
- * repository {@link RepoUtenti}.</p>
+ * <p>Si occupa della registrazione, dell'autenticazione, della ricerca
+ * e della validazione dei dati degli utenti, delegando l'accesso
+ * e la gestione dei dati al repository {@link RepoUtenti}.
+ * </p>
+ *
+ * <p>Gestisce inoltre l'acquisizione dei dati necessari alla registrazione
+ * di nuovi clienti e la verifica dei requisiti delle credenziali.
+ * </p>
+ *
  */
 public class GestioneUtenti {
 
@@ -27,15 +32,15 @@ public class GestioneUtenti {
     private final Scanner scanner;
 
     /**
-     * Crea un gestore degli utenti utilizzando la repository
-     * e lo Scanner specificati.
+     * Inizializza il servizio per la gestione degli utenti.
      *
-     * @param repoUtenti repository utilizzata per accedere e gestire
-     *                   i dati degli utenti
-     * @param scanner scanner utilizzato per acquisire i dati
-     *                inseriti dall'utente
-     * @throws IllegalArgumentException se la repository o lo Scanner
-     *                                   sono null
+     * <p>Associa il repository utilizzato per accedere ai dati degli utenti
+     * e lo scanner utilizzato per acquisire gli input.
+     * </p>
+     *
+     * @param repoUtenti repository utilizzata per accedere e gestire i dati degli utenti
+     * @param scanner scanner utilizzato per acquisire i dati inseriti dall'utente
+     * @throws IllegalArgumentException se la repository o lo scanner sono {@code null}
      */
     public GestioneUtenti(RepoUtenti repoUtenti, Scanner scanner) {
         if (repoUtenti == null || scanner == null) {
@@ -51,10 +56,10 @@ public class GestioneUtenti {
     /**
      * Registra un nuovo cliente nel sistema.
      *
-     * <p>Delega alla repository l'aggiunta dell'utente e il salvataggio
-     * dei relativi dati.</p>
+     * <p>Verifica che l'utente non sia {@code null} e delega al repository
+     * l'inserimento e il salvataggio dei relativi dati.</p>
      *
-     * @param utente utente da registrare
+     * @param utente cliente da registrare
      * @return {@code true} se la registrazione è avvenuta con successo,
      *         {@code false} altrimenti
      */
@@ -68,9 +73,12 @@ public class GestioneUtenti {
     /**
      * Registra un nuovo utente nel sistema.
      *
+     * <p>Verifica che l'utente non sia {@code null} e delega al repository
+     * l'inserimento e il salvataggio dei relativi dati.</p>
+     *
      * @param utente utente da registrare
-     * @return true se la registrazione è avvenuta con successo,
-     *         false altrimenti
+     * @return {@code true} se la registrazione è avvenuta con successo,
+     *         {@code false} altrimenti
      */
     public boolean registraUtente(Utente utente) {
         if (utente == null)
@@ -82,10 +90,13 @@ public class GestioneUtenti {
     /**
      * Effettua l'autenticazione di un utente tramite email e password.
      *
-     * <p>Ricerca l'utente nella repository attraverso l'indirizzo email
+     * <p>Ricerca l'utente nel repository attraverso l'indirizzo email
      * e verifica la correttezza della password inserita.
-     * Se le credenziali risultano valide, restituisce l'utente autenticato;
-     * in caso contrario, restituisce {@code null}.</p>
+     * </p>
+     *
+     * <p>Se le credenziali risultano valide restituisce l'utente autenticato;
+     * in caso contrario, restituisce {@code null}.
+     * </p>
      *
      * @param mail indirizzo email dell'utente
      * @param password password inserita dall'utente
@@ -108,7 +119,11 @@ public class GestioneUtenti {
     }
 
     /**
-     * Verifica che la data di nascita inserita sia precedente alla data odierna.
+     * Verifica che una data di nascita sia valida.
+     *
+     * <p>La data deve essere diversa da {@code null} e precedente alla data
+     * corrente.
+     * </p>
      *
      * @param dataNascita data di nascita da verificare
      * @return {@code true} se la data è valida, {@code false} altrimenti
@@ -120,12 +135,14 @@ public class GestioneUtenti {
     /**
      * Verifica che tutti i campi obbligatori dell'utente siano compilati.
      *
-     * <p>Controlla nome, cognome, email, username, domicilio e password.
-     * Restituisce il nome del primo campo mancante o vuoto.</p>
+     * <p>Controlla la presenza di nome, cognome, email, username, domicilio
+     * e password. Restituisce il nome del primo campo mancante o vuoto,
+     * interrompendo la verifica al primo errore rilevato.
+     * </p>
      *
      * @param utente utente di cui verificare i dati
-     * @return il nome del primo campo non compilato,
-     *         oppure {@code null} se tutti i campi sono presenti
+     * @return nome del primo campo non compilato, oppure {@code null}
+     *         se tutti i campi obbligatori sono presenti
      */
     public String verificaCampiObbligatori(Utente utente) {
 
@@ -156,8 +173,8 @@ public class GestioneUtenti {
     /**
      * Verifica che una password rispetti i requisiti minimi di sicurezza.
      *
-     * <p>La password deve contenere almeno 8 caratteri, una lettera
-     * maiuscola, una lettera minuscola, un numero e un carattere speciale.</p>
+     * <p>La password deve contenere almeno 8 caratteri, una lettera maiuscola,
+     * una lettera minuscola, un numero e almeno un carattere speciale.</p>
      *
      * @param password password da verificare
      * @return {@code true} se la password rispetta tutti i requisiti,
@@ -177,8 +194,12 @@ public class GestioneUtenti {
     /**
      * Cerca un utente registrato tramite il suo indirizzo email.
      *
+     * <p>Se l'indirizzo email è {@code null} o vuoto, restituisce
+     * direttamente {@code null}; altrimenti delega la ricerca al repository.
+     * </p>
+     *
      * @param email indirizzo email dell'utente da cercare
-     * @return l'utente corrispondente all'email,
+     * @return l'utente corrispondente all'indirizzo email,
      *         oppure {@code null} se non viene trovato
      */
     public Utente cercaUtentePerMail(String email) {
@@ -191,8 +212,12 @@ public class GestioneUtenti {
     /**
      * Cerca un utente registrato tramite il suo username.
      *
+     * <p>Se lo username è {@code null} o vuoto restituisce direttamente
+     * {@code null} altrimenti delega la ricerca al repository.
+     * </p>
+     *
      * @param username username dell'utente da cercare
-     * @return l'utente corrispondente,
+     * @return l'utente corrispondente allo username,
      *         oppure {@code null} se non viene trovato
      */
     public Utente cercaUtentePerUsername(String username) {
@@ -205,13 +230,19 @@ public class GestioneUtenti {
     /**
      * Avvia la procedura di registrazione di un nuovo cliente.
      *
-     * <p>Richiede i dati personali e le credenziali dell'utente,
-     * verifica che i campi obbligatori siano compilati, controlla
-     * l'unicità di email e username e verifica i requisiti minimi
-     * di sicurezza della password.</p>
+     * <p>Acquisisce i dati personali e le credenziali del cliente
+     * verificando la validità della data di nascita e la compilazione
+     * dei campi obbligatori.
+     * </p>
      *
-     * <p>Se tutti i controlli vengono superati, registra il nuovo
-     * cliente nella repository.</p>
+     * <p>Controlla inoltre che email e username non siano già utilizzati
+     * e che la password rispetti i requisiti minimi di sicurezza.
+     * La password viene sottoposta ad hashing prima di essere memorizzata.
+     * </p>
+     *
+     * <p>Se tutti i controlli vengono superati, delega la registrazione
+     * al metodo {@link #registrazioneCliente(Utente)}.
+     * </p>
      *
      * @return il nuovo cliente registrato, oppure {@code null}
      *         se la registrazione non è riuscita
@@ -268,6 +299,7 @@ public class GestioneUtenti {
         System.out.println(
                 "Password:\n(La password deve rispettare i seguenti requisiti:" +
                         "\n - minimo 8 caratteri;" +
+                        "\n - almeno una lettera minuscola" +
                         "\n - almeno una lettera maiuscola;" +
                         "\n - almeno un numero;" +
                         "\n - almeno un carattere speciale.)"

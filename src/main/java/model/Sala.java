@@ -1,11 +1,11 @@
-
 package model;
 
 /**
  * Rappresenta la sala cinematografica e la disposizione dei suoi posti.
  *
- * La sala è composta da 10 file (A-J), ciascuna con 20 posti,
- * per un totale di 200 posti.
+ * <p>La sala è composta da 10 file, identificate dalle lettere A-J,
+ * ciascuna contenente 20 posti, per un totale di 200 posti.
+ * </p>
  */
 public class Sala {
 
@@ -16,7 +16,8 @@ public class Sala {
     private final Posto[][] posti;
 
     /**
-     * Crea la sala e inizializza tutti i suoi posti.
+     * Crea la sala cinematografica e inizializza tutti i posti
+     * associando a ciascuno una fila e un numero identificativo.
      */
     public Sala() {
 
@@ -34,12 +35,13 @@ public class Sala {
     }
 
     /**
-     * Restituisce il posto corrispondente alla posizione indicata.
+     * Restituisce il posto situato agli indici specificati.
      *
-     * @param indiceFila indice della fila (0-9)
-     * @param indicePosto indice del posto (0-19)
-     * @return il posto corrispondente
-     * @throws IndexOutOfBoundsException se gli indici non sono validi
+     * @param indiceFila indice della fila (da 0 a 9)
+     * @param indicePosto indice del posto all'interno della fila (da 0 a 19)
+     * @return il posto corrispondente agli indici indicati
+     * @throws IndexOutOfBoundsException se uno degli indici non rientra
+     *         nei limiti della sala
      */
     public Posto getPosto(int indiceFila, int indicePosto) {
 
@@ -52,10 +54,15 @@ public class Sala {
     }
 
     /**
-     * Cerca un posto tramite il suo codice identificativo.
+     * Cerca un posto nella sala utilizzando il suo codice identificativo.
      *
-     * @param codice codice del posto, ad esempio A4
-     * @return il posto corrispondente oppure null se non esiste
+     * <p>Il codice è composto dalla lettera della fila e dal numero
+     * del posto, ad esempio A4.
+     * </p>
+     *
+     * @param codice codice identificativo del posto
+     * @return il posto corrispondente al codice indicato oppure null
+     *         se il codice è nullo, vuoto o non identifica un posto valido
      */
     public Posto cercaPosto(String codice) {
 
@@ -89,9 +96,10 @@ public class Sala {
     }
 
     /**
-     * Restituisce il numero totale di posti della sala.
+     * Restituisce il numero complessivo di posti disponibili nella struttura
+     * della sala, indipendentemente dalle eventuali prenotazioni.
      *
-     * @return numero totale di posti
+     * @return numero totale di posti della sala
      */
     public int getNumeroPosti() {
         return NUMERO_FILE * POSTI_PER_FILA;

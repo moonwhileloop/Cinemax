@@ -11,6 +11,13 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 
+/**
+ * Gestisce la ricerca delle proiezioni disponibili in base a criteri specifici.
+ * <p>
+ * Permette di filtrare le proiezioni future utilizzando criteri testuali,
+ * intervalli di date e fasce di prezzo, anche combinandoli tra loro.
+ * </p>
+ */
 public class RicercaProiezioni {
 
     private final RepoProiezioni repoProiezioni;
@@ -18,24 +25,41 @@ public class RicercaProiezioni {
     /**
      * Inizializza il servizio di ricerca delle proiezioni.
      *
-     * @param repoProiezioni repository delle proiezioni
+     * @param repoProiezioni repository utilizzata per recuperare le proiezioni
      */
     public RicercaProiezioni(RepoProiezioni repoProiezioni) {
         this.repoProiezioni = repoProiezioni;
     }
 
     /**
-     * Cerca le proiezioni future in base ai criteri specificati.
-     * Tutti i criteri sono opzionali e possono essere combinati.
+     * Cerca le proiezioni future che soddisfano i criteri specificati.
+     * <p>
+     * Tutti i criteri sono opzionali e possono essere combinati:
+     * il titolo viene cercato tramite corrispondenza parziale senza distinzione
+     * tra maiuscole e minuscole, mentre il genere viene confrontato
+     * esattamente senza distinzione tra maiuscole e minuscole.
+     * <p>
+     * Gli intervalli di date e di prezzo includono entrambi gli estremi.
+     * Le proiezioni già iniziate o passate vengono escluse dai risultati.
+     * <p>
+     * I risultati vengono ordinati cronologicamente dalla proiezione
+     * più vicina a quella più lontana.
      *
      * @param titolo parola chiave da cercare nel titolo del film
-     * @param genere genere del film
-     * @param dataInizio data iniziale dell'intervallo
-     * @param dataFine data finale dell'intervallo
-     * @param prezzoMinimo prezzo minimo del biglietto
-     * @param prezzoMassimo prezzo massimo del biglietto
+     * @param genere genere del film da ricercare
+     * @param dataInizio data iniziale dell'intervallo di ricerca, inclusa;
+     *                   null per non impostare un limite iniziale
+     * @param dataFine data finale dell'intervallo di ricerca, inclusa;
+     *                 null per non impostare un limite finale
+     * @param prezzoMinimo prezzo minimo del biglietto, incluso;
+     *                     null per non impostare un limite minimo
+     * @param prezzoMassimo prezzo massimo del biglietto, incluso;
+     *                      null per non impostare un limite massimo
      * @return lista delle proiezioni che soddisfano i criteri,
      *         ordinata cronologicamente
+     * @throws IllegalArgumentException se l'intervallo di date non è valido,
+     *         se uno dei prezzi non è valido o negativo,
+     *         oppure se il prezzo minimo supera quello massimo
      */
     public List<Proiezioni> cercaProiezioni(
             String titolo,

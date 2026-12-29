@@ -16,7 +16,7 @@ public class TestAdmin {
                 new GestioneUtenti(repoUtenti, scanner);
 
         GestioneAdmin gestioneAdmin =
-                new GestioneAdmin(gestioneUtenti, repoUtenti);
+                new GestioneAdmin(gestioneUtenti, repoUtenti, scanner);
 
         gestioneAdmin.avviaMenuAdmin();
     }

@@ -18,11 +18,11 @@ import java.time.format.ResolverStyle;
  *
  * <p>La classe consente all'amministratore di accedere al menu dedicato,
  * registrare nuovi membri del personale assegnando loro un ruolo specifico
- * e, in futuro, visualizzare gli utenti registrati nel sistema.</p>
+ * e visualizzare l'elenco degli utenti registrati nel sistema.</p>
  *
  * <p>La registrazione del personale viene gestita attraverso la classe
- * {@link GestioneUtenti}, mentre la persistenza dei dati è delegata
- * alla classe {@link RepoUtenti}.</p>
+ * {@link GestioneUtenti}, mentre la consultazione e la persistenza
+ * dei dati sono delegate alla classe {@link RepoUtenti}.</p>
  */
 public class GestioneAdmin {
 
@@ -35,20 +35,22 @@ public class GestioneAdmin {
      *
      * @param gestioneUtenti oggetto responsabile della gestione degli utenti
      * @param repoUtenti repository utilizzata per accedere ai dati degli utenti
+     * @param scanner oggetto utilizzato per acquisire gli input da console
      */
-    public GestioneAdmin(GestioneUtenti gestioneUtenti, RepoUtenti repoUtenti) {
+    public GestioneAdmin(GestioneUtenti gestioneUtenti, RepoUtenti repoUtenti,
+                         Scanner scanner) {
         this.gestioneUtenti = gestioneUtenti;
         this.repoUtenti = repoUtenti;
-        this.scanner = new Scanner(System.in);
+        this.scanner = scanner;
     }
 
     /**
      * Avvia il menu riservato all'amministratore.
      *
      * <p>Visualizza le operazioni disponibili e acquisisce la scelta
-     * dell'utente. In base all'opzione selezionata, permette di registrare
-     * un proiezionista, registrare un bigliettaio oppure accedere
-     * alle funzionalità di visualizzazione degli utenti.</p>
+     * dell'amministratore. In base all'opzione selezionata, permette
+     * di registrare un proiezionista, registrare un bigliettaio
+     * oppure visualizzare gli utenti registrati.</p>
      *
      * <p>Il menu rimane attivo fino alla selezione dell'opzione di logout.</p>
      */
@@ -113,7 +115,7 @@ public class GestioneAdmin {
      *
      * <p>La registrazione viene delegata a {@link GestioneUtenti}.
      * Se l'operazione non va a buon fine, viene mostrato un messaggio
-     * relativo alla possibile duplicazione di email o username.</p>
+     * di errore relativo alla registrazione.</p>
      *
      * @param ruolo ruolo da assegnare al nuovo membro del personale,
      *              ad esempio {@link Ruolo#PROIEZIONISTA}
@@ -189,10 +191,16 @@ public class GestioneAdmin {
     }
 
     /**
-     * Visualizza l'elenco di tutti gli utenti registrati nel sistema.
+     * Visualizza l'elenco degli utenti registrati nel sistema.
      *
-     * <p>Per ogni utente vengono mostrati nome, cognome, email,
-     * username e ruolo.</p>
+     * <p>Per ogni utente vengono mostrati un identificativo progressivo,
+     * nome, cognome, indirizzo email e ruolo.</p>
+     *
+     * <p>Al termine della visualizzazione viene riportato il numero
+     * totale degli utenti registrati.</p>
+     *
+     * <p>Se non sono presenti utenti, viene mostrato un messaggio
+     * informativo.</p>
      */
     private void visualizzaUtenti() {
 

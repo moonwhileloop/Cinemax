@@ -28,6 +28,11 @@ import java.util.Locale;
 /**
  * Repository responsabile della gestione delle proiezioni cinematografiche.
  *
+ * <p>Gestisce il caricamento, la ricerca, l'inserimento, la modifica e
+ * l'eliminazione delle proiezioni, mantenendo i dati sincronizzati con
+ * il file CSV.
+ * </p>
+ *
  * @author Martina
  * @version 1.0
  */
@@ -44,8 +49,7 @@ public class RepoProiezioni {
 
 
     /**
-     * Costruttore della repository.
-     * Utilizza il file CSV predefinito.
+     * Crea una repository utilizzando il percorso predefinito del file CSV.
      */
     public RepoProiezioni() {
         this(FILE_PROIEZIONI);
@@ -53,7 +57,7 @@ public class RepoProiezioni {
 
 
     /**
-     * Costruttore della repository con percorso personalizzato.
+     * Crea una repository utilizzando un percorso personalizzato.
      *
      * @param fileProiezioni percorso del file CSV da utilizzare
      */
@@ -65,9 +69,13 @@ public class RepoProiezioni {
 
 
     /**
-     * Restituisce l'elenco delle proiezioni cinematografiche.
+     * Restituisce una copia della lista delle proiezioni presenti nella repository.
      *
-     * @return una copia della lista delle proiezioni
+     * <p>La lista restituita è indipendente da quella interna, ma contiene
+     * gli stessi riferimenti agli oggetti Proiezioni.
+     * </p>
+     *
+     * @return copia della lista delle proiezioni
      */
     public List<Proiezioni> getProiezioni() {
         return new ArrayList<>(proiezioni);
@@ -75,7 +83,14 @@ public class RepoProiezioni {
 
 
     /**
-     * Carica le proiezioni cinematografiche dal file CSV.
+     * Carica le proiezioni dal file CSV e le inserisce nella lista interna.
+     *
+     * <p>Per ogni record ricostruisce il film associato e i relativi dati
+     * della proiezione.
+     * </p>
+     *
+     * @throws IllegalStateException se si verifica un errore durante
+     *                               la lettura del file
      */
     private void caricaProiezioni() {
 
@@ -133,10 +148,6 @@ public class RepoProiezioni {
                 proiezioni.add(proiezione);
             }
 
-            System.out.println(
-                    "Proiezioni caricate correttamente: " + proiezioni.size()
-            );
-
         } catch (IOException e) {
 
             throw new IllegalStateException(
@@ -147,10 +158,12 @@ public class RepoProiezioni {
 
 
     /**
-     * Cerca una proiezione in base al titolo del film
-     * e alla data e ora di inizio.
+     * Cerca una proiezione in base al titolo del film e alla data e ora
+     * di inizio.
      *
-     * @param titolo titolo del film
+     * Il confronto del titolo non distingue tra maiuscole e minuscole.
+     *
+     * @param titolo titolo del film associato alla proiezione
      * @param dataOra data e ora di inizio della proiezione
      * @return la proiezione trovata oppure null se non esiste
      */
@@ -176,7 +189,10 @@ public class RepoProiezioni {
 
 
     /**
-     * Cerca un film tra quelli associati alle proiezioni.
+     * Cerca un film tra quelli associati alle proiezioni presenti
+     * nella repository.
+     *
+     * Il confronto del titolo non distingue tra maiuscole e minuscole.
      *
      * @param titolo titolo del film da cercare
      * @return il film trovato oppure null se non esiste
@@ -199,12 +215,16 @@ public class RepoProiezioni {
 
 
     /**
-     * Verifica se una nuova proiezione si sovrappone temporalmente
-     * a una proiezione già presente nella repository.
+     * Verifica se l'intervallo temporale di una nuova proiezione
+     * si sovrappone a quello di una proiezione già presente nella repository.
+     *
+     * La durata di ciascuna proiezione viene determinata in base alla
+     * durata del film associato.
      *
      * @param nuovaProiezione proiezione da verificare
-     * @param proiezioneDaEscludere proiezione da escludere dal controllo
-     * @return true se esiste una sovrapposizione, false altrimenti
+     * @param proiezioneDaEscludere proiezione da escludere dal controllo,
+     *                              oppure null se nessuna deve essere esclusa
+     * @return true se esiste una sovrapposizione temporale, false altrimenti
      */
     private boolean verificaSovrapposizione(
             Proiezioni nuovaProiezione,
@@ -241,6 +261,11 @@ public class RepoProiezioni {
 
     /**
      * Aggiunge una nuova proiezione alla repository.
+     *
+     * <p>Prima dell'inserimento verifica la validità dei dati e l'eventuale
+     * sovrapposizione con altre proiezioni. Se i controlli vengono superati,
+     * salva la proiezione nel file CSV e la aggiunge alla lista interna.
+     * </p>
      *
      * @param proiezione proiezione da aggiungere
      * @return true se l'inserimento è riuscito, false altrimenti
@@ -279,10 +304,10 @@ public class RepoProiezioni {
 
 
     /**
-     * Salva una proiezione nel file CSV.
+     * Salva una proiezione aggiungendo un nuovo record al file CSV.
      *
      * @param proiezione proiezione da salvare
-     * @return true se il salvataggio è riuscito, false altrimenti
+     * @return true se il salvataggio è riuscito, false in caso di errore
      */
     private boolean salvaProiezione(Proiezioni proiezione) {
 
@@ -326,9 +351,10 @@ public class RepoProiezioni {
 
 
     /**
-     * Riscrive il file CSV con tutte le proiezioni presenti nella lista.
+     * Riscrive il file CSV utilizzando tutte le proiezioni attualmente
+     * presenti nella lista interna.
      *
-     * @return true se il salvataggio è riuscito, false altrimenti
+     * @return true se il salvataggio è riuscito, false in caso di errore
      */
     private boolean salvaTutteLeProiezioni() {
 
@@ -368,7 +394,10 @@ public class RepoProiezioni {
 
 
     /**
-     * Genera una riga CSV a partire da una proiezione.
+     * Converte una proiezione in una riga formattata secondo la struttura
+     * del file CSV.
+     *
+     * I dati del film associato vengono inclusi nella stessa riga.
      *
      * @param proiezione proiezione da convertire
      * @return riga formattata in CSV
@@ -395,7 +424,8 @@ public class RepoProiezioni {
 
 
     /**
-     * Gestisce le virgolette presenti nei campi testuali del CSV.
+     * Gestisce le virgolette presenti nei valori testuali destinati
+     * al file CSV, raddoppiandole secondo la convenzione CSV.
      *
      * @param valore valore da convertire
      * @return valore con le virgolette correttamente gestite
@@ -408,9 +438,12 @@ public class RepoProiezioni {
     /**
      * Modifica il titolo del film associato a una specifica proiezione.
      *
+     * Identifica la proiezione tramite il titolo attuale e la data e ora
+     * di inizio. Se il salvataggio non riesce, ripristina il titolo precedente.
+     *
      * @param titoloAttuale titolo attuale del film
-     * @param dataOra data e ora della proiezione
-     * @param nuovoTitolo nuovo titolo del film
+     * @param dataOra data e ora di inizio della proiezione
+     * @param nuovoTitolo nuovo titolo da assegnare al film
      * @return true se la modifica è riuscita, false altrimenti
      */
     public boolean modificaTitoloProiezione(
@@ -453,8 +486,8 @@ public class RepoProiezioni {
     /**
      * Modifica la data di una proiezione mantenendo invariato l'orario.
      *
-     * @param titolo titolo del film
-     * @param dataOraAttuale data e ora attuali
+     * @param titolo titolo del film associato alla proiezione
+     * @param dataOraAttuale data e ora attuali della proiezione
      * @param nuovaData nuova data della proiezione
      * @return true se la modifica è riuscita, false altrimenti
      */
@@ -486,8 +519,8 @@ public class RepoProiezioni {
     /**
      * Modifica l'orario di una proiezione mantenendo invariata la data.
      *
-     * @param titolo titolo del film
-     * @param dataOraAttuale data e ora attuali
+     * @param titolo titolo del film associato alla proiezione
+     * @param dataOraAttuale data e ora attuali della proiezione
      * @param nuovoOrario nuovo orario della proiezione
      * @return true se la modifica è riuscita, false altrimenti
      */
@@ -518,11 +551,15 @@ public class RepoProiezioni {
 
     /**
      * Modifica la data e l'orario di una proiezione.
-     * Metodo interno condiviso dalle modifiche della data e dell'orario.
      *
-     * @param titolo titolo del film
-     * @param dataOraAttuale data e ora attuali
-     * @param nuovaDataOra nuova data e ora
+     * <p>Prima di applicare la modifica verifica che il nuovo intervallo
+     * temporale non si sovrapponga a quello di altre proiezioni.
+     * Se il salvataggio non riesce, ripristina la data e l'orario precedenti.
+     * </p>
+     *
+     * @param titolo titolo del film associato alla proiezione
+     * @param dataOraAttuale data e ora attuali della proiezione
+     * @param nuovaDataOra nuova data e ora della proiezione
      * @return true se la modifica è riuscita, false altrimenti
      */
     private boolean modificaDataOraProiezione(
@@ -578,11 +615,14 @@ public class RepoProiezioni {
     /**
      * Modifica il prezzo del biglietto di una specifica proiezione.
      *
-     * @param titolo titolo del film
-     * @param dataOra data e ora della proiezione
+     * Se il salvataggio non riesce, ripristina il prezzo precedente.
+     *
+     * @param titolo titolo del film associato alla proiezione
+     * @param dataOra data e ora di inizio della proiezione
      * @param nuovoPrezzo nuovo prezzo del biglietto
      * @return true se la modifica è riuscita, false altrimenti
      */
+
     public boolean modificaPrezzoProiezione(
             String titolo,
             LocalDateTime dataOra,
@@ -622,9 +662,13 @@ public class RepoProiezioni {
 
 
     /**
-     * Elimina una proiezione esistente dalla repository.
+     * Elimina una proiezione dalla repository e aggiorna il file CSV.
      *
-     * @param titolo titolo del film
+     * <p>Se il salvataggio non riesce, reinserisce la proiezione nella
+     * posizione che occupava precedentemente nella lista.
+     * </p>
+     *
+     * @param titolo titolo del film associato alla proiezione
      * @param dataOra data e ora di inizio della proiezione
      * @return true se l'eliminazione è riuscita, false altrimenti
      */
@@ -664,7 +708,8 @@ public class RepoProiezioni {
      * Restituisce tutte le proiezioni previste in una determinata data.
      *
      * @param data data da ricercare
-     * @return lista delle proiezioni previste nella data indicata
+     * @return lista delle proiezioni previste nella data indicata;
+     *         lista vuota se la data è null o non ci sono risultati
      */
     public List<Proiezioni> cercaProiezioniPerData(LocalDate data) {
 

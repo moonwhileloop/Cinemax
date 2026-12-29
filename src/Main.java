@@ -1,19 +1,13 @@
-
 import java.util.Scanner;
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
-import java.time.format.DateTimeParseException;
-import java.time.format.ResolverStyle;
 
-import model.Ruolo;
 import model.Utente;
+import service.GestioneAdmin;
 import repository.RepoProiezioni;
 import repository.RepoUtenti;
 import repository.RepoPrenotazioni;
 import service.GestioneProiezioni;
 import service.GestioneUtenti;
 import service.GestionePrenotazioni;
-import Util.PasswordUtil;
 
 public class Main {
 
@@ -42,6 +36,9 @@ public class Main {
         GestionePrenotazioni gestionePrenotazioni = new GestionePrenotazioni(
                 repoPrenotazioni, repoProiezioni, gestioneUtenti, scanner
         );
+
+        GestioneAdmin gestioneAdmin =
+                new GestioneAdmin(gestioneUtenti, repoUtenti, scanner);
 
         System.out.println("BENVENUTI IN CINEMAX!");
         System.out.println("SELEZIONARE UN'OPZIONE\n");
@@ -121,19 +118,25 @@ public class Main {
                             System.out.println("Accesso all'area biglietteria.");
                             // Accesso all'area riservata in base al ruolo
                             System.out.println("Ciao " + utente.getNome() + "!");
+                            gestionePrenotazioni.avviaMenuBigliettaio();
                             break;
 
                         case ADMIN:
                             System.out.println("Accesso all'area amministrativa IT.");
-                            // Accesso all'area riservata in base al ruolo
                             System.out.println("Ciao " + utente.getNome() + "!");
+                            gestioneAdmin.avviaMenuAdmin();
                             break;
                     }
 
                     break;
 
                 case 3:
-                    gestioneUtenti.avviaRegistrazioneCliente();
+                    Utente clienteRegistrato =
+                            gestioneUtenti.avviaRegistrazioneCliente();
+
+                    if (clienteRegistrato != null) {
+                        gestionePrenotazioni.avviaMenuCliente(clienteRegistrato);
+                    }
                     break;
 
                 case 0:

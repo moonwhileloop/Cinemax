@@ -25,11 +25,11 @@ import model.Utente;
  *
  * <p>La classe gestisce una lista di oggetti {@link Utente},
  * caricando inizialmente i dati dal file CSV e consentendo
- * successivamente di ricercare e registrare nuovi utenti.</p>
+ * di ricercare e registrare nuovi utenti.</p>
  *
  * <p>Le operazioni di lettura e scrittura vengono effettuate
- * attraverso il file CSV {@code utenti.csv}, che rappresenta
- * l'archivio persistente degli utenti.</p>
+ * attraverso il file CSV degli utenti, utilizzato come archivio
+ * persistente.</p>
  *
  * @author Martina
  * @version 1.0
@@ -55,7 +55,8 @@ public class RepoUtenti {
     }
 
     /**
-     * Costruttore della repository con percorso personalizzato.
+     * Inizializza la repository utilizzando un percorso personalizzato
+     * per il file CSV e caricando gli utenti presenti nell'archivio.
      *
      * @param fileUtenti percorso del file CSV da utilizzare
      */
@@ -74,8 +75,9 @@ public class RepoUtenti {
      * {@link LocalDate} e il ruolo viene convertito nel
      * corrispondente valore dell'enum {@link Ruolo}.</p>
      *
-     * <p>Per ogni riga valida viene creato un oggetto {@link Utente},
-     * successivamente aggiunto alla lista interna.</p>
+     * <p>Prima di aggiungere ciascun utente, verifica che username
+     * e indirizzo email non siano già presenti nella repository.
+     * I record non validi o duplicati vengono ignorati.</p>
      *
      * <p>In caso di errore durante la lettura del file,
      * viene stampato un messaggio di errore a console.</p>
@@ -97,6 +99,11 @@ public class RepoUtenti {
             brUtenti.readLine();
 
             while ((rigaUtente = brUtenti.readLine()) != null) {
+
+                // Salta eventuali righe vuote
+                if (rigaUtente.isBlank()) {
+                    continue;
+                }
 
                 // Divide la riga in base al separatore ;
                 String[] dati = rigaUtente.split(";", -1);
@@ -189,6 +196,9 @@ public class RepoUtenti {
     /**
      * Cerca un utente nella repository tramite username.
      *
+     * <p>Il confronto dello username distingue tra maiuscole
+     * e minuscole.</p>
+     *
      * @param username username dell'utente da ricercare
      * @return l'oggetto {@link Utente} corrispondente se presente,
      *         {@code null} altrimenti
@@ -223,8 +233,8 @@ public class RepoUtenti {
      *
      * @param utente utente da registrare
      * @return {@code true} se la registrazione è avvenuta con successo,
-     *         {@code false} se username o email sono già utilizzati
-     *         oppure se il salvataggio non è riuscito
+     *         {@code false} se l'utente è null, username o email
+     *         sono già utilizzati oppure se il salvataggio non è riuscito
      */
     public boolean aggiungiUtente(Utente utente) {
 
@@ -326,9 +336,12 @@ public class RepoUtenti {
     /**
      * Cerca un utente registrato tramite il suo indirizzo email.
      *
+     * <p>Il confronto dell'indirizzo email distingue tra maiuscole
+     * e minuscole.</p>
+     *
      * @param mail indirizzo email dell'utente da cercare
-     * @return l'oggetto Utente corrispondente all'email,
-     *         oppure null se nessun utente è stato trovato
+     * @return l'oggetto {@link Utente} corrispondente se presente,
+     *         {@code null} altrimenti
      */
     public Utente cercaPerMail(String mail) {
 

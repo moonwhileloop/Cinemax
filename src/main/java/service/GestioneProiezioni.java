@@ -17,11 +17,15 @@ import java.util.Scanner;
  * Gestisce le operazioni relative alla programmazione delle proiezioni
  * cinematografiche riservate al proiezionista.
  *
- * Consente di aggiungere, modificare ed eliminare le proiezioni,
- * interagendo con i repository delle proiezioni e delle prenotazioni.
+ * <p>Consente di aggiungere nuove proiezioni, modificare quelle esistenti
+ * ed eliminarle interagendo con i repository delle proiezioni e delle
+ * prenotazioni.
+ * </p>
  *
- * Impedisce la modifica e l'eliminazione delle proiezioni associate
- * ad almeno una prenotazione, preservando la coerenza dei dati.
+ * <p>Prima di consentire la modifica o l'eliminazione di una proiezione,
+ * verifica che non siano presenti prenotazioni associate preservando
+ * così la coerenza dei dati.
+ * </p>
  */
 public class GestioneProiezioni {
 
@@ -44,6 +48,11 @@ public class GestioneProiezioni {
     /**
      * Inizializza il servizio per la gestione delle proiezioni.
      *
+     * <p>Riceve i repository necessari per accedere alle proiezioni e alle
+     * prenotazioni oltre allo scanner utilizzato per acquisire gli input
+     * del proiezionista.
+     * </p>
+     *
      * @param repoProiezioni repository utilizzato per gestire le proiezioni
      * @param repoPrenotazioni repository utilizzato per verificare le prenotazioni associate
      * @param scanner scanner utilizzato per leggere gli input del proiezionista
@@ -59,10 +68,12 @@ public class GestioneProiezioni {
     }
 
     /**
-     * Avvia il menu riservato al proiezionista e gestisce le operazioni
-     * disponibili: aggiunta, modifica ed eliminazione delle proiezioni.
+     * Avvia il menu riservato al proiezionista.
      *
-     * Il menu rimane attivo fino alla selezione dell'opzione di logout.
+     * <p>Permette di aggiungere, modificare ed eliminare le proiezioni
+     * cinematografiche. Il menu rimane attivo fino alla selezione
+     * dell'opzione di logout.
+     * </p>
      */
     public void avviaMenuProiezionista() {
 
@@ -91,10 +102,15 @@ public class GestioneProiezioni {
     /**
      * Permette al proiezionista di programmare una nuova proiezione.
      *
-     * Cerca il film nel catalogo esistente e, se non presente,
-     * ne acquisisce i dati per creare un nuovo oggetto Film.
-     * Successivamente richiede la data, l'ora e il prezzo del biglietto
-     * e delega al repository l'inserimento della nuova proiezione.
+     * <p>Ricerca il film nel catalogo esistente tramite il titolo inserito.
+     * Se il film non è presente ne richiede i dati e crea un nuovo oggetto
+     * {@code Film}.
+     * </p>
+     *
+     * <p>Successivamente acquisisce la data, l'ora e il prezzo del biglietto,
+     * creando un nuovo oggetto {@code Proiezioni} e delegandone l'inserimento
+     * al repository.
+     * </p>
      */
     public void aggiungiProiezione() {
 
@@ -152,13 +168,14 @@ public class GestioneProiezioni {
     /**
      * Permette al proiezionista di modificare una proiezione esistente.
      *
-     * Identifica la proiezione tramite il titolo del film e la data e ora
-     * di inizio. Prima di consentire le modifiche, verifica che non esistano
+     * <p>Identifica la proiezione tramite il titolo del film e la data e ora
+     * di inizio. Prima di consentire le modifiche verifica che non esistano
      * prenotazioni associate alla proiezione.
+     * </p>
      *
-     * Se sono presenti prenotazioni, l'operazione viene interrotta.
-     * In caso contrario, permette di modificare il titolo del film,
-     * la data, l'orario o il prezzo del biglietto.
+     * <p>Se sono presenti prenotazioni l'operazione viene interrotta.
+     * In caso contrario permette di modificare il titolo del film,
+     * la data, l'orario o il prezzo del biglietto.</p>
      */
     public void modificaProiezione() {
 
@@ -227,7 +244,13 @@ public class GestioneProiezioni {
 
 
     /**
-     * Modifica il titolo del film associato alla proiezione.
+     * Modifica il titolo del film associato alla proiezione selezionata.
+     *
+     * <p>Acquisisce il nuovo titolo e delega l'aggiornamento al repository
+     * delle proiezioni.
+     * </p>
+     *
+     * @param proiezione proiezione di cui modificare il titolo del film
      */
     private void modificaTitolo(Proiezioni proiezione) {
 
@@ -244,6 +267,11 @@ public class GestioneProiezioni {
 
     /**
      * Modifica la data della proiezione mantenendo invariato l'orario.
+     *
+     * <p>Acquisisce la nuova data e delega l'aggiornamento al repository
+     * delle proiezioni.</p>
+     *
+     * @param proiezione proiezione di cui modificare la data
      */
     private void modificaDataProiezione(Proiezioni proiezione) {
 
@@ -262,6 +290,12 @@ public class GestioneProiezioni {
 
     /**
      * Modifica l'orario della proiezione mantenendo invariata la data.
+     *
+     * <p>Acquisisce il nuovo orario e delega l'aggiornamento al repository
+     * delle proiezioni.
+     * </p>
+     *
+     * @param proiezione proiezione di cui modificare l'orario
      */
     private void modificaOraProiezione(Proiezioni proiezione) {
 
@@ -279,7 +313,13 @@ public class GestioneProiezioni {
     }
 
     /**
-     * Modifica il prezzo del biglietto.
+     * Modifica il prezzo del biglietto della proiezione selezionata.
+     *
+     * <p>Acquisisce il nuovo prezzo e delega l'aggiornamento al repository
+     * delle proiezioni.
+     * </p>
+     *
+     * @param proiezione proiezione di cui modificare il prezzo del biglietto
      */
     private void modificaPrezzo(Proiezioni proiezione) {
 
@@ -297,13 +337,13 @@ public class GestioneProiezioni {
     /**
      * Permette al proiezionista di eliminare una proiezione esistente.
      *
-     * Identifica la proiezione tramite il titolo del film e la data e ora
+     * <p>Identifica la proiezione tramite il titolo del film e la data e ora
      * di inizio. Prima di procedere, verifica che non esistano prenotazioni
-     * associate alla proiezione.
+     * associate alla proiezione.</p>
      *
-     * Se sono presenti prenotazioni, l'eliminazione viene impedita.
+     * <p>Se sono presenti prenotazioni, l'eliminazione viene impedita.
      * In caso contrario, richiede una conferma prima di delegare
-     * l'eliminazione al repository.
+     * l'eliminazione al repository.</p>
      */
     public void eliminaProiezione() {
 
@@ -347,10 +387,14 @@ public class GestioneProiezioni {
     }
 
     /**
-     * Legge una stringa non vuota.
+     * Acquisisce una stringa non vuota da input.
+     *
+     * <p>Continua a richiedere il valore finché non viene inserito un testo
+     * contenente almeno un carattere.
+     * </p>
      *
      * @param messaggio messaggio da mostrare all'utente
-     * @return testo inserito
+     * @return testo inserito, senza spazi iniziali o finali
      */
     private String leggiTesto(String messaggio) {
 
@@ -370,10 +414,13 @@ public class GestioneProiezioni {
     }
 
     /**
-     * Legge un numero intero.
+     * Acquisisce un numero intero da input.
+     *
+     * <p>In caso di inserimento non valido richiede nuovamente il valore
+     * fino all'acquisizione di un numero intero.</p>
      *
      * @param messaggio messaggio da mostrare all'utente
-     * @return numero inserito
+     * @return numero intero inserito
      */
     private int leggiIntero(String messaggio) {
 
@@ -390,10 +437,14 @@ public class GestioneProiezioni {
     }
 
     /**
-     * Legge un numero intero strettamente positivo.
+     * Acquisisce un numero intero strettamente positivo.
+     *
+     * <p>Continua a richiedere il valore finché non viene inserito un numero
+     * maggiore di zero.
+     * </p>
      *
      * @param messaggio messaggio da mostrare all'utente
-     * @return numero inserito
+     * @return numero intero positivo inserito
      */
     private int leggiInteroPositivo(String messaggio) {
 
@@ -412,7 +463,12 @@ public class GestioneProiezioni {
     }
 
     /**
-     * Legge una data e un'ora future nel formato dd/MM/yyyy HH:mm.
+     * Acquisisce una data e un'ora future nel formato dd/MM/uuuu HH:mm.
+     *
+     * <p>Verifica la correttezza del formato e che la data e l'ora inserite
+     * siano successive al momento corrente. In caso contrario richiede
+     * nuovamente l'inserimento.
+     * </p>
      *
      * @param messaggio messaggio da mostrare all'utente
      * @return data e ora inserite
@@ -446,7 +502,12 @@ public class GestioneProiezioni {
     }
 
     /**
-     * Legge una data futura nel formato dd/MM/yyyy.
+     * Acquisisce una data futura nel formato dd/MM/uuuu.
+     *
+     * <p>Verifica la correttezza del formato e che la data inserita sia
+     * successiva alla data corrente. In caso contrario richiede
+     * nuovamente l'inserimento.
+     * </p>
      *
      * @param messaggio messaggio da mostrare all'utente
      * @return data inserita
@@ -476,7 +537,9 @@ public class GestioneProiezioni {
     }
 
     /**
-     * Legge un orario valido nel formato HH:mm.
+     * Acquisisce un orario valido nel formato HH:mm.
+     *
+     * <p>In caso di formato non valido, richiede nuovamente l'inserimento.</p>
      *
      * @param messaggio messaggio da mostrare all'utente
      * @return orario inserito
@@ -499,8 +562,12 @@ public class GestioneProiezioni {
     }
 
     /**
-     * Legge un prezzo strettamente positivo, accettando sia la virgola
-     * sia il punto come separatore decimale.
+     * Acquisisce un prezzo strettamente positivo.
+     *
+     * <p>Accetta sia la virgola sia il punto come separatore decimale
+     * e verifica che il valore inserito sia numerico, finito e maggiore
+     * di zero. In caso contrario richiede nuovamente l'inserimento.
+     * </p>
      *
      * @return prezzo del biglietto
      */

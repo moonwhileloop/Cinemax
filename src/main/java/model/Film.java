@@ -2,16 +2,16 @@ package model;
 
 /**
  * Rappresenta un film presente nel catalogo.
- * <p>
- *     Contiene tutte le informazioni necessarie per descrivere un film: titolo del film,
- *     genere, regista, anno di uscita, durata ed età minima consigliata per la visione.
- * </p>
+ *
+ * <p>Contiene le informazioni necessarie per descrivere un film:
+ * titolo, genere cinematografico, regista, anno di uscita,
+ * durata ed età minima consigliata per la visione.</p>
  *
  * @author Martina Molteni
  * @version 1.0
  */
-
 public class Film {
+
     private String titolo;
     private String genere;
     private String regista;
@@ -20,16 +20,15 @@ public class Film {
     private int etaMinima;
 
     /**
-     * Crea un nuovo film inizializzando tutti gli attributi:
+     * Crea un nuovo film inizializzando tutti i suoi attributi.
      *
      * @param titolo titolo del film
      * @param genere genere cinematografico del film
-     * @param regista regista del film
+     * @param regista nome del regista
      * @param anno anno di uscita del film
-     * @param durata durata del film in minuti
+     * @param durata durata del film espressa in minuti
      * @param etaMinima età minima consigliata per la visione
      */
-
     public Film(String titolo, String genere, String regista, int anno, int durata, int etaMinima) {
         this.titolo = titolo;
         this.genere = genere;
@@ -40,118 +39,119 @@ public class Film {
     }
 
     /**
-     * Restituisce il titolo del film
-      * @return il titolo del film
+     * Restituisce il titolo del film.
+     *
+     * @return titolo del film
      */
-
     public String getTitolo() {
         return titolo;
     }
 
     /**
-     * imposta il titolo del film
+     * Imposta il titolo del film.
+     *
      * @param titolo nuovo titolo del film
      */
-
     public void setTitolo(String titolo) {
         this.titolo = titolo;
     }
 
     /**
-     * Restituisce il genere del film
-     * @return il genere del film
+     * Restituisce il genere cinematografico del film.
+     *
+     * @return genere del film
      */
-
     public String getGenere() {
         return genere;
     }
 
     /**
-     * imposta il genere del film
+     * Imposta il genere cinematografico del film.
+     *
      * @param genere nuovo genere del film
      */
-
     public void setGenere(String genere) {
         this.genere = genere;
     }
 
     /**
-     * Restituisce il regista del film
-     * @return il genere del film
+     * Restituisce il regista del film.
+     *
+     * @return nome del regista
      */
-
     public String getRegista() {
         return regista;
     }
 
     /**
-     * imposta il nuovo regista del film
+     * Imposta il regista del film.
+     *
      * @param regista nuovo regista del film
      */
-
     public void setRegista(String regista) {
         this.regista = regista;
     }
 
     /**
-     * Restituisce l'anno di uscita del film
-     * @return l'anno di uscita del film
+     * Restituisce l'anno di uscita del film.
+     *
+     * @return anno di uscita del film
      */
-
     public int getAnno() {
         return anno;
     }
 
     /**
-     * Imposta l'anno di uscita del film
-     * @param anno anno di uscita del film
+     * Imposta l'anno di uscita del film.
+     *
+     * @param anno nuovo anno di uscita del film
      */
-
     public void setAnno(int anno) {
         this.anno = anno;
     }
 
     /**
-     * Restituisce la durata in minuti del film
-     * @return durata in minuti del film
+     * Restituisce la durata del film.
+     *
+     * @return durata del film espressa in minuti
      */
-
     public int getDurata() {
         return durata;
     }
 
     /**
-     * Imposta la durata in minuti del film
-     * @param durata durata in minuti del film
+     * Imposta la durata del film.
+     *
+     * @param durata nuova durata del film espressa in minuti
      */
-
     public void setDurata(int durata) {
         this.durata = durata;
     }
 
     /**
-     * Restituisce l'età minima per poter vedere il film
-     * @return età minima adatta alla visione del film
+     * Restituisce l'età minima consigliata per la visione del film.
+     *
+     * @return età minima consigliata
      */
-
     public int getEtaMinima() {
         return etaMinima;
     }
 
     /**
-     * Imposta l'età minima adeguata alla visione del film
-     * @param etaMinima imposta l'età minima
+     * Imposta l'età minima consigliata per la visione del film.
+     *
+     * @param etaMinima nuova età minima consigliata
      */
-
     public void setEtaMinima(int etaMinima) {
         this.etaMinima = etaMinima;
     }
 
     /**
-     * Stampa le specifiche del film
-     * @return stringa contenente le informazioni del film
+     * Restituisce una rappresentazione testuale del film
+     * contenente tutte le sue informazioni.
+     *
+     * @return stringa contenente gli attributi del film
      */
-
     @Override
     public String toString() {
         return "model.Film: " +
@@ -162,9 +162,4 @@ public class Film {
                 ", durata (minuti)= " + durata +
                 ", età minima richiesta= " + etaMinima;
     }
-
 }
-
-
-
-

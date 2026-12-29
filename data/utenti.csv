@@ -7,5 +7,6 @@ Sofia;Colombo;sofia.colombo@email.it;scolombo;d77d42cce28dec3f03ea0af1ff98a7dc7c
 Matteo;Galli;matteo.galli@email.it;mgalli;39008d36ac1f8b1235c96b8993c6faead2df3186e531fb8145cf0466ef56dee1;14/06/1999;Como;CLIENTE
 Alessandro;Moretti;alessandro.moretti.test@example.com;ale.moretti.test;8f3f43d508e9277fb11f276f27b594849dd5a39e06ecf299684cac07d938b39d;15/04/1995;Como;PROIEZIONISTA
 Giulia;Ferri;giuliaferri@mail.it;giulyferri;c56423e6ff388a788a9c846f446846169f08b1e8308a5e9042816effbc9c1da5;14/01/1996;Como;CLIENTE
-
 Luca;Bianchi;luca.bianchi@mail.it;CinemaTest2026!;a194225a1133eb5770e584b5bd1db55b26283399269931012c990cc41202a0f9;15/06/1995;Como;CLIENTE
+Marco;Bianchi;marco.bianchi@cinemax.it;marco.bianchi;482885d6bd93ea77388b51db990234cdfaab423c5f90fc97ecc96636e779f221;15/06/1990;Como;BIGLIETTAIO
+Giulia;Ferri;giulia.ferri2@gmail.com;giuliaferri2;37343ae71ff7bbc50efc2622ff4d7aed36d7ded0ac75f17c1796a4c313d57239;15/08/1998;Como;CLIENTE

@@ -7,23 +7,26 @@ import java.time.Period;
 import java.time.format.DateTimeFormatter;
 
 /**
- * Rappresenta un utente registrato alla piattaforma Cinemax
- * <p>
- *     Contiene tutte gli attributi che si riferiscono all'utente.
- *     La classe contiene anche un ruolo che determina le funzionalità disponibili all'interno dell'applicazione.
+ * Rappresenta un utente registrato alla piattaforma CineMax.
  *
- *     I ruoli disponibili si ricollegano alla classe ENUM e sono:
- *     <ul>
- *         <li>CLIENTE</li>
- *         <li>BIGLIETTAIO</li>
- *         <li>PROIEZIONISTA</li>
- *     </ul>
+ * <p>Contiene le informazioni personali e le credenziali dell'utente,
+ * oltre al ruolo assegnato, che determina le funzionalità
+ * a cui può accedere all'interno dell'applicazione.
  * </p>
+ *
+ * <p>I ruoli disponibili sono definiti nell'enumerazione {@link Ruolo}:</p>
+ * <ul>
+ *     <li>CLIENTE</li>
+ *     <li>BIGLIETTAIO</li>
+ *     <li>PROIEZIONISTA</li>
+ *     <li>ADMIN</li>
+ * </ul>
+ *
  * @author Martina Molteni
  * @version 1.0
  */
-
 public class Utente {
+
     private String nome;
     private String cognome;
     private String email;
@@ -37,19 +40,18 @@ public class Utente {
             DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     /**
-     * Crea un utente inizializzando tutte le caratteristiche. Per essere creato, l'utente deve essere REGISTRATO.
+     * Crea un utente inizializzando tutte le sue caratteristiche personali,
+     * le credenziali di accesso e il ruolo assegnato.
      *
      * @param nome nome dell'utente
      * @param cognome cognome dell'utente
-     * @param email email dell'utente
-     * @param username username scelto dell'utente
-     * @param password password scelta dall'utente
-     * @param dataNascita data di nascita dell'utente. La data è stata resa obbligatoria per evitare prenotazioni di film non adatti all'età
+     * @param email indirizzo email dell'utente
+     * @param username nome utente scelto per l'accesso alla piattaforma
+     * @param password password dell'utente, memorizzata sotto forma di hash
+     * @param dataNascita data di nascita dell'utente
      * @param domicilio domicilio dell'utente
-     * @param ruolo ruolo utente (da scegliere tra ENUM)
+     * @param ruolo ruolo assegnato all'utente, definito nell'enumerazione {@link Ruolo}
      */
-
-
     public Utente(String nome, String cognome, String email, String username, String password, LocalDate dataNascita, String domicilio, Ruolo ruolo) {
         this.nome = nome;
         this.cognome = cognome;
@@ -62,159 +64,180 @@ public class Utente {
     }
 
     /**
-     * Restituisce il nome dell'utente registrato
-     * @return nome: il nome dell'utente
+     * Restituisce il nome dell'utente.
+     *
+     * @return nome dell'utente
      */
     public String getNome() {
         return nome;
     }
 
     /**
-     * Imposta il nome dell'utente
-     * @param nome nome dell'utente
+     * Imposta il nome dell'utente.
+     *
+     * @param nome nuovo nome dell'utente
      */
-
     public void setNome(String nome) {
         this.nome = nome;
     }
 
     /**
-     * Restituisce il cognome dell'utente registrato
-     * @return cognome il cognome dell'utente
+     * Restituisce il cognome dell'utente.
+     *
+     * @return cognome dell'utente
      */
     public String getCognome() {
         return cognome;
     }
 
     /**
-     * imposta il cognome dell'utente
-     * @param cognome il cognome dell'utente
+     * Imposta il cognome dell'utente.
+     *
+     * @param cognome nuovo cognome dell'utente
      */
     public void setCognome(String cognome) {
         this.cognome = cognome;
     }
 
     /**
-     * Restituisce l'email dell'utente registrato
-     * @return email l'email dell'utente
+     * Restituisce l'indirizzo email dell'utente.
+     *
+     * @return indirizzo email dell'utente
      */
     public String getEmail() {
         return email;
     }
 
     /**
-     * imposta l'email dell'utente registrato
-     * @param email email utente
+     * Imposta l'indirizzo email dell'utente.
+     *
+     * @param email nuovo indirizzo email dell'utente
      */
     public void setEmail(String email) {
         this.email = email;
     }
 
     /**
-     * Restituisce l'username dell'utente registrato
-     * @return username l'username dell'utente
+     * Restituisce lo username dell'utente.
+     *
+     * @return username dell'utente
      */
     public String getUsername() {
         return username;
     }
 
     /**
-     * Imposta l'username dell'utente
-     * @param username username dell'utente
+     * Imposta lo username dell'utente.
+     *
+     * @param username nuovo username dell'utente
      */
     public void setUsername(String username) {
         this.username = username;
     }
 
     /**
-     * Imposta la password dell'utente
-     * @param password password dell'utente
+     * Imposta la password dell'utente.
+     *
+     * @param password password da assegnare all'utente
      */
-
     public void setPassword(String password) { //da cifrare
         this.password = password;
     }
 
+    /**
+     * Restituisce la password memorizzata sotto forma di hash.
+     *
+     * @return hash della password dell'utente
+     */
     public String getPasswordHash() {
         return password;
     }
 
     /**
-     * Verifica che la password inserita corrisponda
-     * all'hash della password memorizzata per l'utente.
+     * Verifica se la password inserita corrisponde a quella memorizzata
+     * per l'utente confrontando i rispettivi hash.
      *
      * @param passwordInserita password in chiaro inserita dall'utente
-     * @return true se la password è corretta, false altrimenti
+     * @return true se la password inserita corrisponde a quella memorizzata,
+     *         false altrimenti
      */
     public boolean verificaPassword(String passwordInserita) {
         return password.equals(PasswordUtil.hashPassword(passwordInserita));
     }
 
     /**
-     * Restituisce la data di nascita dell'utente
-     * @return dataNascita data di nascita in formato YYYY-MM-DD
+     * Restituisce la data di nascita dell'utente.
+     *
+     * @return data di nascita dell'utente
      */
     public LocalDate getDataNascita() {
         return dataNascita;
     }
 
     /**
-     * Imposta la data di nascita dell'utente
-     * @param dataNascita data di nascita dell'utente in formato YYYY-MM-DD
+     * Imposta la data di nascita dell'utente.
+     *
+     * @param dataNascita nuova data di nascita dell'utente
      */
     public void setDataNascita(LocalDate dataNascita) {
         this.dataNascita = dataNascita;
     }
 
     /**
-     * Restituisce il domicilio dell'utente
-     * @return domicilio il domicilio dell'utente
+     * Restituisce il domicilio dell'utente.
+     *
+     * @return domicilio dell'utente
      */
     public String getDomicilio() {
         return domicilio;
     }
 
     /**
-     * Imposta il domicilio dell'utente
-     * @param domicilio domicilio dell'utente
+     * Imposta il domicilio dell'utente.
+     *
+     * @param domicilio nuovo domicilio dell'utente
      */
     public void setDomicilio(String domicilio) {
         this.domicilio = domicilio;
     }
 
     /**
-     * Restituisce il ruolo dell'utente (cliente, proiezionista o bigliettaio)
-     * @return ruolo ruolo utente
+     * Restituisce il ruolo assegnato all'utente.
+     *
+     * @return ruolo dell'utente
      */
     public Ruolo getRuolo() {
         return ruolo;
     }
 
     /**
-     * Imposta il ruolo dell'utente
-     * @param ruolo ruolo dell'utente
+     * Imposta il ruolo dell'utente.
+     *
+     * @param ruolo nuovo ruolo da assegnare all'utente
      */
     public void setRuolo(Ruolo ruolo) {
         this.ruolo = ruolo;
     }
 
     /**
-     * Restituisce l'età dell'utente calcolandola in automatico.
-     * @return età l'età dell'utente
+     * Calcola e restituisce l'età attuale dell'utente
+     * a partire dalla data di nascita.
+     *
+     * @return età dell'utente espressa in anni
      */
     public int getEta() {
         return Period.between(dataNascita, LocalDate.now()).getYears();
     }
 
     /**
-
      * Restituisce una rappresentazione testuale dell'utente.
-     * <p>La stringa contiene le principali informazioni dell'utente, tra cui nome, cognome, username, data di nascita, età,
-     * domicilio e ruolo. </p>
      *
-     * @return una stringa contenente i dati dell'utente
+     * <p>La stringa contiene le principali informazioni dell'utente:
+     * nome, cognome, username, data di nascita, età, domicilio e ruolo.
+     * </p>
+     *
+     * @return stringa contenente le informazioni dell'utente
      */
-
     @Override
     public String toString() {
         return "model.Utente:\n" +

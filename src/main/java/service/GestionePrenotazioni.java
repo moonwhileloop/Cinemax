@@ -23,10 +23,13 @@ import java.util.Scanner;
 import java.util.UUID;
 
 /**
- * Gestisce le operazioni disponibili nell'area clienti di CINEMAX.
- * Permette ai clienti autenticati di cercare le proiezioni,
- * effettuare prenotazioni, visualizzare le proprie prenotazioni,
- * modificarle e annullarle.
+ * Gestisce le operazioni relative alle prenotazioni e le funzionalità
+ * disponibili nelle aree Cliente, Guest e Bigliettaio.
+ * <p>
+ * Permette di cercare le proiezioni, effettuare e gestire le prenotazioni,
+ * consultare i dettagli delle prenotazioni e svolgere le operazioni
+ * di ricerca e visualizzazione riservate al bigliettaio.
+ * </p>
  */
 public class GestionePrenotazioni {
 
@@ -45,13 +48,16 @@ public class GestionePrenotazioni {
 
     /**
      * Inizializza il servizio per la gestione delle prenotazioni,
-     * collegandolo ai repository e ai servizi necessari e creando
-     * il servizio dedicato alla ricerca delle proiezioni.
+     * collegandolo ai repository e ai servizi necessari.
      *
-     * @param repoPrenotazioni repository per la gestione delle prenotazioni
-     * @param repoProiezioni repository per il recupero delle proiezioni
+     * <p>Crea inoltre un'istanza del servizio dedicato alla ricerca
+     * delle proiezioni.
+     * </p>
+     *
+     * @param repoPrenotazioni repository per il recupero e la gestione delle prenotazioni
+     * @param repoProiezioni repository per il recupero e la gestione delle proiezioni
      * @param gestioneUtenti servizio per la gestione e la registrazione degli utenti
-     * @param scanner scanner per l'acquisizione dei dati da tastiera
+     * @param scanner scanner condiviso per l'acquisizione dei dati da tastiera
      */
     public GestionePrenotazioni(
             RepoPrenotazioni repoPrenotazioni,
@@ -67,14 +73,16 @@ public class GestionePrenotazioni {
     }
 
     /**
-     * Avvia il menu dell'area clienti e gestisce le operazioni
-     * selezionate dall'utente.
-     * Il menu rimane attivo fino alla richiesta di logout.
-     * Può essere avviato dopo l'autenticazione oppure direttamente
-     * dopo la registrazione di un nuovo cliente.
+     * Avvia il menu riservato al cliente e gestisce le operazioni
+     * selezionate durante la sessione.
+     * <p>
+     * Permette di cercare proiezioni, visualizzare le proprie prenotazioni,
+     * modificarle e annullarle. Il menu rimane attivo fino alla richiesta
+     * di logout.
+     * </p>
      *
-     * @param cliente cliente autenticato o appena registrato
-     *                che accede all'area riservata
+     * @param cliente cliente autenticato o appena registrato che accede
+     *                all'area riservata
      */
     public void avviaMenuCliente(Utente cliente) {
 
@@ -127,18 +135,14 @@ public class GestionePrenotazioni {
     }
 
     /**
-     * Avvia il menu dell'area Guest e gestisce le operazioni
-     * selezionate dall'utente.
-     * Permette di cercare le proiezioni senza effettuare prenotazioni
-     * e di registrarsi come nuovo cliente.
-     * In caso di registrazione completata, avvia direttamente
-     * il menu dell'area Cliente.
-     * Al termine della sessione Cliente, il controllo ritorna
-     * al menu principale.
-     *
-     * Il menu rimane attivo fino alla richiesta di ritorno
-     * al menu principale o al completamento della registrazione
-     * e della successiva sessione Cliente.
+     * Avvia il menu dedicato agli utenti non autenticati.
+     * <p>
+     * Permette di consultare le proiezioni disponibili e di registrarsi
+     * alla piattaforma. Se la registrazione viene completata correttamente,
+     * avvia direttamente il menu dell'area Cliente.
+     * <p>
+     * Il menu termina quando l'utente sceglie di tornare al menu principale
+     * oppure quando completa la registrazione e la successiva sessione Cliente.
      */
     public void avviaMenuGuest() {
 
@@ -184,13 +188,70 @@ public class GestionePrenotazioni {
     }
 
     /**
-     * Recupera e visualizza tutte le prenotazioni associate
-     * all'indirizzo email del cliente autenticato.
-     * Per ogni prenotazione mostra i dati della proiezione,
-     * i posti assegnati, il costo totale e le informazioni
-     * relative alla creazione e all'eventuale ultima modifica.
+     * Avvia il menu riservato al bigliettaio.
+     * <p>
+     * Permette di visualizzare le prenotazioni relative alle proiezioni
+     * previste nella data corrente e di cercare una prenotazione
+     * applicando diversi criteri di ricerca.
+     * </p>
      *
-     * @param cliente cliente di cui visualizzare le prenotazioni
+     * Il menu rimane attivo fino alla richiesta di logout.
+     */
+    public void avviaMenuBigliettaio() {
+
+        int scelta;
+
+        do {
+            System.out.println("\n===== AREA BIGLIETTAIO =====");
+            System.out.println("1. Visualizza prenotazioni di oggi");
+            System.out.println("2. Cerca una prenotazione");
+            System.out.println("0. Logout");
+
+            try {
+                scelta = Integer.parseInt(scanner.nextLine());
+
+                switch (scelta) {
+                    case 1:
+                        visualizzaPrenotazioniOggi();
+                        break;
+
+                    case 2: {
+                        List<Prenotazione> risultati = cercaPrenotazioni();
+
+                        Prenotazione prenotazioneSelezionata =
+                                selezionaPrenotazione(risultati);
+
+                        visualizzaPrenotazione(prenotazioneSelezionata);
+
+                        break;
+                    }
+
+                    case 0:
+                        System.out.println("Logout effettuato.");
+                        break;
+
+                    default:
+                        System.out.println("Scelta non valida.");
+                }
+
+            } catch (NumberFormatException e) {
+                scelta = -1;
+                System.out.println("Numero non valido.");
+            }
+
+        } while (scelta != 0);
+    }
+
+    /**
+     * Recupera e visualizza le prenotazioni associate al cliente autenticato.
+     * <p>
+     * Per ogni prenotazione mostra il codice identificativo, il film,
+     * la data e l'ora della proiezione, il numero di biglietti,
+     * i posti assegnati, il costo totale e le informazioni temporali
+     * relative alla creazione e all'eventuale ultima modifica.
+     * </p>
+     *
+     * @param cliente cliente di cui recuperare e visualizzare le prenotazioni
      */
     private void visualizzaMiePrenotazioni(Utente cliente) {
 
@@ -246,14 +307,15 @@ public class GestionePrenotazioni {
     }
 
     /**
-     * Gestisce l'annullamento di una prenotazione.
-     * Verifica che la prenotazione esista, appartenga al cliente
-     * autenticato e sia relativa a una proiezione non ancora iniziata.
-     * Prima di procedere richiede la conferma dell'operazione
-     * e, in caso di esito positivo, elimina la prenotazione
-     * tramite il repository.
+     * Gestisce l'annullamento di una prenotazione da parte del cliente.
+     * <p>
+     * Verifica che la prenotazione esista, appartenga al cliente autenticato
+     * e sia relativa a una proiezione non ancora iniziata.
+     * Prima di procedere richiede una conferma e, in caso di risposta
+     * affermativa, delega l'eliminazione al repository.
+     * </p>
      *
-     * @param cliente cliente che richiede l'annullamento
+     * @param cliente cliente autenticato che richiede l'annullamento
      */
     private void annullaPrenotazione(Utente cliente) {
 
@@ -329,18 +391,20 @@ public class GestionePrenotazioni {
     }
 
     /**
-     * Gestisce il completamento di una prenotazione per la proiezione
-     * selezionata dal cliente.
-     * Acquisisce il numero di biglietti, verifica la disponibilità
-     * dei posti e, per i film con un requisito di età minima pari
-     * o superiore a 18 anni, verifica l'età di ciascuno spettatore.
-     * Successivamente visualizza la disposizione dei posti in sala,
-     * permette di selezionare i posti desiderati e registra
-     * la prenotazione tramite il repository.
+     * Gestisce il completamento di una prenotazione per una proiezione scelta.
+     * <p>
+     * Acquisisce il numero di biglietti richiesti e verifica la disponibilità
+     * dei posti. Per i film con un requisito di età minima pari o superiore
+     * a 18 anni, verifica anche la data di nascita di ciascuno spettatore.
+     * </p>
+     * <p>
+     * Successivamente mostra la disposizione dei posti in sala, permette
+     * al cliente di selezionare i posti desiderati e registra la prenotazione
+     * tramite il repository.
+     * </p>
      *
      * @param cliente cliente che effettua la prenotazione
-     * @param proiezioneScelta proiezione per la quale effettuare
-     *                         la prenotazione
+     * @param proiezioneScelta proiezione per la quale effettuare la prenotazione
      */
     private void completaPrenotazione(
             Utente cliente,
@@ -547,21 +611,25 @@ public class GestionePrenotazioni {
     /**
      * Gestisce la ricerca delle proiezioni da parte di un cliente o di un Guest.
      * <p>
-     * Permette di utilizzare singolarmente o combinare i filtri relativi a
-     * titolo, genere, intervallo di date e fascia di prezzo.
-     * Recupera le proiezioni future corrispondenti ai criteri inseriti,
-     * escludendo quelle prive di posti disponibili, e mostra i risultati.
+     * Permette di applicare singolarmente o combinare i filtri relativi
+     * al titolo, al genere, all'intervallo di date e alla fascia di prezzo.
+     * Recupera le proiezioni future corrispondenti ai criteri inseriti
+     * ed esclude quelle prive di posti disponibili.
+     * </p>
+     *
      * <p>
-     * Permette di selezionare una proiezione:
+     * Dopo aver mostrato i risultati, permette di selezionare una proiezione:
+     * </p>
      * <ul>
      *     <li>Il cliente autenticato può procedere con la prenotazione.</li>
      *     <li>Il Guest può consultare i dettagli del film e della proiezione,
      *     senza poter effettuare prenotazioni.</li>
      * </ul>
      *
-     * @param cliente cliente autenticato che effettua la ricerca; null se
-     *                la ricerca viene effettuata da un Guest
-     * @param guest indica se la ricerca viene effettuata in modalità Guest
+     * @param cliente cliente autenticato che effettua la ricerca; null
+     *                se la ricerca viene effettuata da un Guest
+     * @param guest true se la ricerca viene effettuata in modalità Guest,
+     *              false se viene effettuata da un cliente autenticato
      */
     public void ricercaProiezioni(Utente cliente, boolean guest) {
 
@@ -770,8 +838,8 @@ public class GestionePrenotazioni {
     }
 
     /**
-     * Richiede una conferma tramite inserimento di S oppure N.
-     * Ripete la richiesta finché non viene inserita una risposta valida.
+     * Richiede all'utente una conferma tramite l'inserimento di S oppure N.
+     * Ripete la richiesta fino a quando non viene inserita una risposta valida.
      *
      * @param messaggio messaggio da visualizzare prima dell'inserimento
      * @return true se viene inserito S, false se viene inserito N
@@ -797,8 +865,7 @@ public class GestionePrenotazioni {
 
     /**
      * Acquisisce una data facoltativa e ne verifica il formato e la validità.
-     * Accetta date odierne o future e restituisce null se l'utente
-     * lascia il campo vuoto.
+     * Accetta esclusivamente date odierne o future.
      *
      * @param messaggio messaggio da visualizzare prima dell'inserimento
      * @return data acquisita oppure null se il campo viene lasciato vuoto
@@ -837,9 +904,11 @@ public class GestionePrenotazioni {
 
     /**
      * Acquisisce un prezzo e ne verifica la validità.
-     * Accetta valori numerici finiti e non negativi, consentendo
+     *
+     * <p>Accetta valori numerici finiti e non negativi consentendo
      * sia il punto sia la virgola come separatore decimale.
-     * Ripete la richiesta in caso di valore non valido.
+     * Ripete la richiesta fino all'inserimento di un valore valido.
+     * </p>
      *
      * @param messaggio messaggio da visualizzare prima dell'inserimento
      * @return prezzo acquisito come valore double
@@ -874,16 +943,18 @@ public class GestionePrenotazioni {
     }
 
     /**
-     * Gestisce la modifica di una prenotazione del cliente autenticato.
-     * Verifica l'esistenza della prenotazione, la titolarità e la
-     * possibilità di effettuare la modifica in base alla data della
-     * proiezione.
-     * Propone le altre proiezioni future dello stesso film che
-     * consentono di mantenere invariati i posti assegnati e il numero
-     * di biglietti.
-     * Aggiorna la prenotazione e registra la data e l'ora dell'ultima
-     * modifica. In caso di errore nel salvataggio ripristina
-     * i dati precedenti.
+     * Gestisce la modifica di una prenotazione appartenente al cliente autenticato.
+     * <p>
+     * Verifica l'esistenza della prenotazione, la titolarità e la possibilità
+     * di modificarla in base alla data della proiezione.
+     * Propone le altre proiezioni future dello stesso film che dispongono
+     * di posti sufficienti e consentono di mantenere invariati i posti assegnati.
+     * </p>
+     * <p>
+     * Aggiorna la proiezione associata alla prenotazione e registra la data
+     * e l'ora dell'ultima modifica. Se il salvataggio non va a buon fine
+     * ripristina i dati precedenti.
+     * </p>
      *
      * @param cliente cliente autenticato che richiede la modifica
      */
@@ -1071,5 +1142,493 @@ public class GestionePrenotazioni {
                     "Errore durante la modifica della prenotazione."
             );
         }
+    }
+
+
+    /**
+     * Gestisce la ricerca delle prenotazioni riservata al bigliettaio.
+     * <p>
+     * Permette di applicare e combinare diversi criteri di ricerca:
+     * titolo del film, nome e cognome del cliente, intervallo di date
+     * e codice della prenotazione.
+     * Se non viene specificato un intervallo di date limita la ricerca
+     * alle prenotazioni relative alle proiezioni previste nella data corrente.
+     * </p>
+     *
+     * @return elenco delle prenotazioni corrispondenti ai criteri selezionati
+     */
+    private List<Prenotazione> cercaPrenotazioni() {
+
+        System.out.println("\n===== RICERCA PRENOTAZIONE =====");
+
+        List<Prenotazione> risultati =
+                new ArrayList<>(repoPrenotazioni.getPrenotazioni());
+
+        // Ricerca per titolo del film
+        if (chiediConferma("Vuoi cercare per titolo del film o parola chiave? (S/N): ")) {
+
+            List<Prenotazione> corrispondenti =
+                    cercaPrenotazioniPerFilm();
+
+            risultati.retainAll(corrispondenti);
+        }
+
+        if (risultati.isEmpty()) {
+            System.out.println("Nessuna prenotazione trovata.");
+            return risultati;
+        }
+
+        // Ricerca per nome e cognome del cliente
+        if (chiediConferma("Vuoi cercare per nome e cognome del cliente? (S/N): ")) {
+
+            List<Prenotazione> corrispondenti =
+                    cercaPrenotazioniPerCliente();
+
+            risultati.retainAll(corrispondenti);
+        }
+
+        if (risultati.isEmpty()) {
+            System.out.println("Nessuna prenotazione trovata.");
+            return risultati;
+        }
+
+        // Ricerca per intervallo di date
+        if (chiediConferma("Vuoi cercare per intervallo di date? (S/N): ")) {
+
+            List<Prenotazione> corrispondenti =
+                    cercaPrenotazioniPerData();
+
+            risultati.retainAll(corrispondenti);
+
+        } else {
+
+            // Se non viene specificato un periodo, cerca le prenotazioni di oggi
+            LocalDate oggi = LocalDate.now();
+
+            risultati.removeIf(prenotazione ->
+                    !prenotazione.getProiezione()
+                            .getDataEoraInizio()
+                            .toLocalDate()
+                            .equals(oggi)
+            );
+        }
+
+        // Ricerca per codice prenotazione
+        if (chiediConferma("Vuoi cercare per codice prenotazione? (S/N): ")) {
+
+            Prenotazione prenotazione =
+                    cercaPrenotazionePerCodice();
+
+            if (prenotazione == null) {
+                return new ArrayList<>();
+            }
+
+            risultati.retainAll(List.of(prenotazione));
+        }
+
+        if (risultati.isEmpty()) {
+            System.out.println("Nessuna prenotazione trovata.");
+        }
+
+        return risultati;
+    }
+
+
+    /**
+     * Recupera e visualizza le prenotazioni relative alle proiezioni
+     * previste nella data corrente.
+     * <p>
+     * Ordina i risultati in base all'orario della proiezione e mostra
+     * per ciascuna prenotazione il codice, il cliente, il film,
+     * la data e l'ora della proiezione e il numero di biglietti.
+     * </p>
+     *
+     * @return elenco delle prenotazioni relative alle proiezioni di oggi,
+     *         eventualmente vuoto se non ne esistono
+     */
+    private List<Prenotazione> visualizzaPrenotazioniOggi() {
+
+        System.out.println("\n===== PRENOTAZIONI DI OGGI =====");
+
+        LocalDate oggi = LocalDate.now();
+
+        List<Prenotazione> prenotazioniOggi = new ArrayList<>();
+
+        for (Prenotazione prenotazione : repoPrenotazioni.getPrenotazioni()) {
+
+            LocalDate dataProiezione = prenotazione.getProiezione()
+                    .getDataEoraInizio().toLocalDate();
+
+            if (dataProiezione.equals(oggi)) {
+                prenotazioniOggi.add(prenotazione);
+            }
+        }
+
+        if (prenotazioniOggi.isEmpty()) {
+            System.out.println("Non ci sono prenotazioni previste per oggi.");
+            return prenotazioniOggi;
+        }
+
+        prenotazioniOggi.sort(
+                Comparator.comparing(p ->
+                        p.getProiezione().getDataEoraInizio())
+        );
+
+        for (int i = 0; i < prenotazioniOggi.size(); i++) {
+
+            Prenotazione prenotazione = prenotazioniOggi.get(i);
+
+            System.out.println("\n" + (i + 1) + ". Prenotazione");
+
+            System.out.println("Codice: "
+                    + prenotazione.getCodicePrenotazione());
+
+            System.out.println("Cliente: "
+                    + prenotazione.getCliente().getNome() + " "
+                    + prenotazione.getCliente().getCognome());
+
+            System.out.println("Film: "
+                    + prenotazione.getProiezione().getFilm().getTitolo());
+
+            System.out.println("Proiezione: "
+                    + prenotazione.getProiezione().getDataEoraInizio()
+                    .format(FORMATO_DATA_ORA));
+
+            System.out.println("Biglietti: "
+                    + prenotazione.getNumeroBigliettiPrenotati());
+        }
+
+        return prenotazioniOggi;
+    }
+
+    /**
+     * Cerca una prenotazione tramite il relativo codice identificativo.
+     *
+     * @return prenotazione trovata oppure null se non esiste
+     */
+    private Prenotazione cercaPrenotazionePerCodice() {
+
+        System.out.println("\n===== RICERCA PER CODICE =====");
+        System.out.print("Inserisci il codice della prenotazione: ");
+
+        String codice = scanner.nextLine().trim();
+
+        Prenotazione prenotazione =
+                repoPrenotazioni.cercaPrenotazione(codice);
+
+        if (prenotazione == null) {
+            System.out.println("Nessuna prenotazione trovata.");
+        }
+
+        return prenotazione;
+    }
+
+    /**
+     * Cerca le prenotazioni associate a un cliente tramite nome e cognome.
+     * <p>
+     * Se vengono trovati più clienti con lo stesso nome e cognome
+     * permette al bigliettaio di distinguerli selezionando l'indirizzo email.
+     * </p>
+     *
+     * @return elenco delle prenotazioni del cliente selezionato,
+     *         oppure una lista vuota se non vengono trovate corrispondenze
+     *         o la selezione non è valida
+     */
+    private List<Prenotazione> cercaPrenotazioniPerCliente() {
+
+        System.out.println("\n===== RICERCA PER CLIENTE =====");
+
+        System.out.print("Inserisci il nome del cliente: ");
+        String nome = scanner.nextLine().trim();
+
+        System.out.print("Inserisci il cognome del cliente: ");
+        String cognome = scanner.nextLine(). trim();
+
+        List<Prenotazione> prenotazioniCorrispondenti = new ArrayList<>();
+        List<String> emailClienti = new ArrayList<>();
+
+        for (Prenotazione prenotazione : repoPrenotazioni.getPrenotazioni()) {
+
+            Utente cliente = prenotazione.getCliente();
+
+            if (cliente.getNome().equalsIgnoreCase(nome)
+                    && cliente.getCognome().equalsIgnoreCase(cognome)) {
+
+                prenotazioniCorrispondenti.add(prenotazione);
+
+                String email = cliente.getEmail();
+
+                if (!emailClienti.contains(email)) {
+                    emailClienti.add(email);
+                }
+            }
+        }
+
+        if (prenotazioniCorrispondenti.isEmpty()) {
+            System.out.println("Nessun cliente trovato.");
+            return prenotazioniCorrispondenti;
+        }
+
+        String emailSelezionata;
+
+        if (emailClienti.size() > 1) {
+
+            System.out.println("\nSono stati trovati più clienti con questo nome:");
+
+            for (int i = 0; i < emailClienti.size(); i++) {
+                System.out.println((i + 1) + ". " + emailClienti.get(i));
+            }
+
+            System.out.print("Seleziona il cliente tramite il numero corrispondente: ");
+
+            try {
+                int scelta = Integer.parseInt(scanner.nextLine());
+
+                if (scelta < 1 || scelta > emailClienti.size()) {
+                    System.out.println("Selezione non valida.");
+                    return new ArrayList<>();
+                }
+
+                emailSelezionata = emailClienti.get(scelta - 1);
+
+            } catch (NumberFormatException e) {
+                System.out.println("Numero non valido.");
+                return new ArrayList<>();
+            }
+
+        } else {
+            emailSelezionata = emailClienti.get(0);
+        }
+
+        List<Prenotazione> prenotazioniCliente = new ArrayList<>();
+
+        for (Prenotazione prenotazione : prenotazioniCorrispondenti) {
+
+            if (prenotazione.getCliente().getEmail()
+                    .equalsIgnoreCase(emailSelezionata)) {
+
+                prenotazioniCliente.add(prenotazione);
+            }
+        }
+
+        return prenotazioniCliente;
+    }
+
+    /**
+     * Cerca le prenotazioni in base al titolo anche parziale
+     * del film associato alla proiezione.
+     *
+     * @return elenco delle prenotazioni corrispondenti,
+     *         eventualmente vuoto se non vengono trovati risultati
+     */
+    private List<Prenotazione> cercaPrenotazioniPerFilm() {
+
+        System.out.println("\n===== RICERCA PER FILM =====");
+        System.out.print("Inserisci il titolo del film: ");
+
+        String titolo = scanner.nextLine().trim();
+
+        List<Prenotazione> prenotazioniCorrispondenti = new ArrayList<>();
+
+        if (titolo.isEmpty()) {
+            System.out.println("Il titolo non può essere vuoto.");
+            return prenotazioniCorrispondenti;
+        }
+
+        for (Prenotazione prenotazione : repoPrenotazioni.getPrenotazioni()) {
+
+            String titoloFilm = prenotazione.getProiezione()
+                    .getFilm().getTitolo();
+
+            if (titoloFilm.toLowerCase().contains(titolo.toLowerCase())) {
+                prenotazioniCorrispondenti.add(prenotazione);
+            }
+        }
+
+        if (prenotazioniCorrispondenti.isEmpty()) {
+            System.out.println("Nessuna prenotazione trovata.");
+        }
+
+        return prenotazioniCorrispondenti;
+    }
+
+    /**
+     * Cerca le prenotazioni in base alla data della proiezione.
+     * <p>
+     * Permette di specificare una data iniziale e una data finale facoltativa.
+     * La data iniziale definisce il limite inferiore dell'intervallo
+     * mentre la data finale, se presente, definisce il limite superiore.
+     * </p>
+     *
+     * @return elenco delle prenotazioni comprese nell'intervallo specificato,
+     *         eventualmente vuoto se non vengono trovati risultati
+     */
+
+    private List<Prenotazione> cercaPrenotazioniPerData() {
+
+        System.out.println("\n===== RICERCA PER DATA =====");
+
+        System.out.print("Inserisci la data iniziale (dd/MM/yyyy, invio per oggi): ");
+        String inputInizio = scanner.nextLine().trim();
+
+        LocalDate dataInizio;
+        LocalDate dataFine = null;
+
+        try {
+            // Se la data iniziale è vuota, viene utilizzata la data odierna.
+            dataInizio = inputInizio.isEmpty()
+                    ? LocalDate.now()
+                    : LocalDate.parse(inputInizio, FORMATO_DATA);
+
+            System.out.print("Inserisci la data finale (invio per nessun limite): ");
+            String inputFine = scanner.nextLine().trim();
+
+            if (!inputFine.isEmpty()) {
+                dataFine = LocalDate.parse(inputFine, FORMATO_DATA);
+            }
+
+        } catch (DateTimeParseException e) {
+            System.out.println("Formato data non valido.");
+            return new ArrayList<>();
+        }
+
+        if (dataFine != null && dataFine.isBefore(dataInizio)) {
+            System.out.println("La data finale non può precedere quella iniziale.");
+            return new ArrayList<>();
+        }
+
+        List<Prenotazione> prenotazioniCorrispondenti = new ArrayList<>();
+
+        for (Prenotazione prenotazione : repoPrenotazioni.getPrenotazioni()) {
+
+            LocalDate dataProiezione = prenotazione.getProiezione()
+                    .getDataEoraInizio().toLocalDate();
+
+            boolean dopoDataInizio =
+                    !dataProiezione.isBefore(dataInizio);
+
+            boolean entroDataFine = dataFine == null
+                    || !dataProiezione.isAfter(dataFine);
+
+            if (dopoDataInizio && entroDataFine) {
+                prenotazioniCorrispondenti.add(prenotazione);
+            }
+        }
+
+        if (prenotazioniCorrispondenti.isEmpty()) {
+            System.out.println("Nessuna prenotazione trovata.");
+        }
+
+        return prenotazioniCorrispondenti;
+    }
+
+
+    /**
+     * Mostra le prenotazioni individuate dalla ricerca e permette
+     * al bigliettaio di selezionarne una.
+     *
+     * @param prenotazioni elenco delle prenotazioni trovate
+     * @return prenotazione selezionata oppure null se non viene effettuata
+     *         una selezione valida o si sceglie di tornare indietro
+     */
+    private Prenotazione selezionaPrenotazione(List<Prenotazione> prenotazioni) {
+
+        if (prenotazioni.isEmpty()) {
+            System.out.println("Nessuna prenotazione da visualizzare.");
+            return null;
+        }
+
+        System.out.println("\n===== RISULTATI DELLA RICERCA =====");
+
+        for (int i = 0; i < prenotazioni.size(); i++) {
+
+            Prenotazione prenotazione = prenotazioni.get(i);
+
+            System.out.println("\n" + (i + 1) + ". Prenotazione");
+            System.out.println("Codice: "
+                    + prenotazione.getCodicePrenotazione());
+
+            System.out.println("Cliente: "
+                    + prenotazione.getCliente().getNome() + " "
+                    + prenotazione.getCliente().getCognome());
+
+            System.out.println("Film: "
+                    + prenotazione.getProiezione().getFilm().getTitolo());
+
+            System.out.println("Proiezione: "
+                    + prenotazione.getProiezione().getDataEoraInizio()
+                    .format(FORMATO_DATA_ORA));
+        }
+
+        System.out.println("\n0. Torna indietro");
+        System.out.print("Seleziona una prenotazione: ");
+
+        try {
+            int scelta = Integer.parseInt(scanner.nextLine());
+
+            if (scelta == 0) {
+                return null;
+            }
+
+            if (scelta < 1 || scelta > prenotazioni.size()) {
+                System.out.println("Selezione non valida.");
+                return null;
+            }
+
+            return prenotazioni.get(scelta - 1);
+
+        } catch (NumberFormatException e) {
+            System.out.println("Numero non valido.");
+            return null;
+        }
+    }
+
+    /**
+     * Visualizza i dettagli di una prenotazione.
+     * <p>
+     * Mostra il codice identificativo, i dati del cliente, il film,
+     * la data e l'ora della proiezione, i posti prenotati,
+     * il numero di biglietti, il costo unitario e il costo totale.
+     * </p>
+     *
+     * @param prenotazione prenotazione di cui visualizzare i dettagli;
+     *                     se null, il metodo non esegue alcuna operazione
+     */
+    private void visualizzaPrenotazione(Prenotazione prenotazione) {
+
+        if (prenotazione == null) {
+            return;
+        }
+
+        System.out.println("\n===== DETTAGLIO PRENOTAZIONE =====");
+
+        System.out.println("Codice prenotazione: "
+                + prenotazione.getCodicePrenotazione());
+
+        System.out.println("Cliente: "
+                + prenotazione.getCliente().getNome() + " "
+                + prenotazione.getCliente().getCognome());
+
+        System.out.println("Email: "
+                + prenotazione.getCliente().getEmail());
+
+        System.out.println("Film: "
+                + prenotazione.getProiezione().getFilm().getTitolo());
+
+        System.out.println("Data e ora proiezione: "
+                + prenotazione.getProiezione().getDataEoraInizio()
+                .format(FORMATO_DATA_ORA));
+
+        System.out.println("Posti prenotati: "
+                + prenotazione.getPostiPrenotati());
+
+        System.out.println("Numero biglietti: "
+                + prenotazione.getNumeroBigliettiPrenotati());
+
+        System.out.printf("Costo unitario: %.2f €%n",
+                prenotazione.getProiezione().getCostoBiglietto());
+
+        System.out.printf("Costo totale: %.2f €%n",
+                prenotazione.getCostoTotale());
     }
 }

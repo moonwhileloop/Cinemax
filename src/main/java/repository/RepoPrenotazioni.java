@@ -1,4 +1,3 @@
-
 package repository;
 
 import model.Prenotazione;
@@ -6,6 +5,7 @@ import model.Utente;
 import model.Proiezioni;
 import model.Posto;
 import model.Sala;
+import repository.RepoProiezioni;
 
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVParser;
@@ -27,11 +27,14 @@ import java.util.List;
 /**
  * Gestisce la persistenza e il recupero delle prenotazioni del cinema.
  *
- * Il repository consente di registrare, cercare, aggiornare ed eliminare
- * le prenotazioni, gestendo l'assegnazione e la disponibilità dei posti
+ * <p>Il repository consente di registrare, cercare, aggiornare ed eliminare
+ * le prenotazioni gestendo l'assegnazione e la disponibilità dei posti
  * per ciascuna proiezione.
+ * </p>
  *
- * Le prenotazioni vengono caricate e salvate tramite un file CSV.
+ * <p>Le prenotazioni vengono caricate da un file CSV all'avvio del repository
+ * e salvate sullo stesso file durante le operazioni di modifica.
+ * </p>
  */
 public class RepoPrenotazioni {
 
@@ -42,7 +45,7 @@ public class RepoPrenotazioni {
     private final String filePrenotazioni;
 
     private final RepoUtenti repoUtenti;
-    private final RepoProiezioni repoProiezioni;
+    private final repository.RepoProiezioni repoProiezioni;
 
     private static final DateTimeFormatter FORMATO_DATA_ORA =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
@@ -59,10 +62,10 @@ public class RepoPrenotazioni {
     };
 
     /**
-     * Crea il repository utilizzando il percorso predefinito.
+     * Crea il repository utilizzando il percorso predefinito per il file CSV.
      *
-     * @param repoUtenti repository degli utenti
-     * @param repoProiezioni repository delle proiezioni
+     * @param repoUtenti repository utilizzato per recuperare i dati dei clienti
+     * @param repoProiezioni repository utilizzato per recuperare le proiezioni
      */
     public RepoPrenotazioni(
             RepoUtenti repoUtenti,
@@ -72,11 +75,11 @@ public class RepoPrenotazioni {
     }
 
     /**
-     * Crea il repository utilizzando un percorso personalizzato.
+     * Crea il repository utilizzando un percorso personalizzato per il file CSV.
      *
-     * @param repoUtenti repository degli utenti
-     * @param repoProiezioni repository delle proiezioni
-     * @param filePrenotazioni percorso del CSV
+     * @param repoUtenti repository utilizzato per recuperare i dati dei clienti
+     * @param repoProiezioni repository utilizzato per recuperare le proiezioni
+     * @param filePrenotazioni percorso del file CSV contenente le prenotazioni
      */
     public RepoPrenotazioni(
             RepoUtenti repoUtenti,
@@ -93,8 +96,11 @@ public class RepoPrenotazioni {
     }
 
     /**
-     * Restituisce una copia della lista delle prenotazioni presenti
-     * nel repository.
+     * Restituisce una copia della lista delle prenotazioni presenti nel repository.
+     *
+     * <p> La lista restituita è indipendente dalla lista interna del repository,
+     * ma contiene riferimenti agli stessi oggetti Prenotazione.
+     * </p>
      *
      * @return nuova lista contenente le prenotazioni registrate
      */
@@ -105,16 +111,19 @@ public class RepoPrenotazioni {
     /**
      * Carica le prenotazioni dal file CSV.
      *
-     * Verifica l'esistenza del cliente e della proiezione associati a ciascuna
-     * prenotazione, controlla la validità dei posti e impedisce conflitti
-     * con posti già occupati.
+     * <p>Per ogni record verifica l'esistenza del cliente e della proiezione
+     * associati, controlla la validità dei posti assegnati e impedisce
+     * conflitti con posti già occupati.
+     * </p>
      *
-     * Le prenotazioni appartenenti al vecchio formato CSV, prive dei posti
-     * assegnati, vengono migrate automaticamente attribuendo i primi posti
-     * disponibili.
+     * <p>Le prenotazioni appartenenti a un precedente formato CSV prive
+     * dell'indicazione dei posti assegnati vengono migrate automaticamente
+     * attribuendo i primi posti disponibili.
+     * </p>
      *
-     * Le prenotazioni non valide o non caricabili vengono ignorate.
+     * <p>Le prenotazioni non valide o non caricabili vengono ignorate.</p>
      */
+
     private void caricaPrenotazioni() {
 
         Path percorso = Paths.get(filePrenotazioni);
@@ -287,10 +296,6 @@ public class RepoPrenotazioni {
                 prenotazioni.add(prenotazione);
             }
 
-            System.out.println(
-                    "Prenotazioni caricate correttamente: " + prenotazioni.size()
-            );
-
         } catch (IOException | IllegalArgumentException e) {
             System.out.println(
                     "Errore durante il caricamento delle prenotazioni: "
@@ -300,10 +305,15 @@ public class RepoPrenotazioni {
     }
 
     /**
-     * Cerca una prenotazione tramite il suo codice.
+     * Cerca una prenotazione utilizzando il relativo codice identificativo.
      *
-     * @param codicePrenotazione codice da cercare
-     * @return prenotazione trovata oppure null
+     * <p>Il confronto tra i codici non distingue tra lettere maiuscole
+     * e minuscole.
+     * </p>
+     *
+     * @param codicePrenotazione codice identificativo della prenotazione
+     * @return prenotazione corrispondente al codice indicato oppure null
+     *         se il codice è nullo, vuoto o non è presente nel repository
      */
     public Prenotazione cercaPrenotazione(String codicePrenotazione) {
 
@@ -323,11 +333,11 @@ public class RepoPrenotazioni {
     }
 
     /**
-     * Calcola il numero totale di biglietti prenotati per una proiezione,
-     * contando i posti attualmente occupati.
+     * Restituisce il numero totale di biglietti prenotati per una proiezione
+     * calcolandolo in base al numero di posti occupati.
      *
-     * @param proiezione proiezione da verificare
-     * @return numero totale di biglietti prenotati
+     * @param proiezione proiezione di cui verificare i biglietti prenotati
+     * @return numero totale di biglietti prenotati per la proiezione
      */
     public int getBigliettiPrenotati(Proiezioni proiezione) {
 
@@ -335,10 +345,15 @@ public class RepoPrenotazioni {
     }
 
     /**
-     * Restituisce tutti i posti già occupati per una determinata proiezione.
+     * Restituisce tutti i posti occupati dalle prenotazioni associate
+     * alla proiezione indicata.
      *
-     * @param proiezione proiezione da verificare
-     * @return lista dei posti occupati
+     * <p>L'associazione viene verificata confrontando i riferimenti
+     * agli oggetti Proiezioni.
+     * </p>
+     *
+     * @param proiezione proiezione di cui verificare i posti occupati
+     * @return lista dei posti occupati oppure lista vuota se la proiezione è null
      */
     public List<Posto> getPostiOccupati(Proiezioni proiezione) {
 
@@ -359,12 +374,11 @@ public class RepoPrenotazioni {
     }
 
     /**
-     * Individua tutti i posti ancora liberi nella sala per una determinata
-     * proiezione, escludendo quelli già occupati dalle prenotazioni esistenti.
+     * Individua tutti i posti ancora disponibili nella sala per la proiezione
+     * indicata escludendo quelli già occupati dalle prenotazioni esistenti.
      *
-     * @param proiezione proiezione da verificare
-     * @return lista dei posti disponibili, oppure lista vuota se la proiezione
-     *         è null
+     * @param proiezione proiezione di cui verificare la disponibilità dei posti
+     * @return lista dei posti disponibili oppure lista vuota se la proiezione è null
      */
     public List<Posto> getPostiDisponibili(Proiezioni proiezione) {
 
@@ -406,9 +420,15 @@ public class RepoPrenotazioni {
     /**
      * Registra una nuova prenotazione nel repository e nel file CSV.
      *
-     * Verifica la validità dei dati, l'unicità del codice di prenotazione,
-     * la corrispondenza tra numero di biglietti e posti selezionati,
-     * l'assenza di posti già occupati e di selezioni duplicate.
+     * <p>Prima del salvataggio verifica la validità dei dati della prenotazione,
+     * l'unicità del codice identificativo, la corrispondenza tra il numero
+     * di biglietti e i posti selezionati, l'assenza di posti già occupati
+     * e di selezioni duplicate.
+     * </p>
+     *
+     * <p> Se il salvataggio sul file CSV riesce, la prenotazione viene aggiunta
+     * alla lista interna del repository.
+     * </p>
      *
      * @param prenotazione prenotazione da registrare
      * @return true se la prenotazione è stata salvata correttamente,
@@ -488,11 +508,13 @@ public class RepoPrenotazioni {
     }
 
     /**
-     * Verifica che il file CSV contenga le intestazioni previste dal formato
+     * Verifica che il file CSV utilizzi le intestazioni previste dal formato
      * attuale.
      *
-     * Se il file non esiste o è vuoto, crea il CSV con le intestazioni corrette.
-     * Se necessario, aggiorna il formato del file conservando i dati esistenti.
+     * <p>Se il file non esiste o è vuoto viene creato con le intestazioni
+     * corrette. Se il formato è precedente, il file viene aggiornato
+     * conservando i dati esistenti.
+     * </p>
      *
      * @return true se il formato del CSV è stato verificato o aggiornato
      *         correttamente, false in caso di errore
@@ -608,10 +630,10 @@ public class RepoPrenotazioni {
     }
 
     /**
-     * Salva una singola prenotazione aggiungendola in fondo al CSV.
+     * Salva una singola prenotazione aggiungendola in fondo al file CSV.
      *
      * @param prenotazione prenotazione da salvare
-     * @return true se il salvataggio è riuscito
+     * @return true se il salvataggio è riuscito, false in caso di errore
      */
     private boolean salvaPrenotazione(Prenotazione prenotazione) {
 
@@ -658,10 +680,11 @@ public class RepoPrenotazioni {
     }
 
     /**
-     * Converte l'elenco dei posti in una stringa separata da punto e virgola.
+     * Converte una lista di posti nella relativa rappresentazione testuale
+     * concatenando i codici identificativi mediante il separatore punto e virgola.
      *
-     * @param posti elenco dei posti
-     * @return stringa contenente i codici dei posti
+     * @param posti lista dei posti da serializzare
+     * @return stringa contenente i codici identificativi dei posti
      */
     private String serializzaPosti(List<Posto> posti) {
 
@@ -677,12 +700,14 @@ public class RepoPrenotazioni {
     /**
      * Elimina una prenotazione dal repository e aggiorna il file CSV.
      *
-     * Se il salvataggio non riesce, ripristina la prenotazione nella lista
-     * del repository.
+     * <p>Se il salvataggio delle modifiche non riesce, la prenotazione
+     * viene reinserita nella lista interna del repository.
+     * </p>
      *
-     * @param codicePrenotazione codice identificativo della prenotazione
+     * @param codicePrenotazione codice identificativo della prenotazione da eliminare
      * @return true se l'eliminazione è stata completata correttamente,
-     *         false altrimenti
+     *         false se il codice non è valido, la prenotazione non esiste
+     *         o si verifica un errore durante il salvataggio
      */
     public boolean eliminaPrenotazione(String codicePrenotazione) {
 
@@ -707,9 +732,10 @@ public class RepoPrenotazioni {
     }
 
     /**
-     * Riscrive tutte le prenotazioni nel CSV.
+     * Riscrive il file CSV utilizzando le intestazioni previste e salvando
+     * tutte le prenotazioni attualmente presenti nel repository.
      *
-     * @return true se il salvataggio è riuscito
+     * @return true se il salvataggio è riuscito, false in caso di errore
      */
     private boolean salvaTutteLePrenotazioni() {
 
@@ -760,10 +786,15 @@ public class RepoPrenotazioni {
     }
 
     /**
-     * Cerca tutte le prenotazioni associate a un indirizzo email.
+     * Cerca tutte le prenotazioni associate a un determinato indirizzo email.
+     *
+     * <p>Il confronto tra gli indirizzi email non distingue tra lettere
+     * maiuscole e minuscole.
+     * </p>
      *
      * @param email indirizzo email del cliente
-     * @return lista delle prenotazioni del cliente
+     * @return lista delle prenotazioni associate all'indirizzo email indicato
+     *         oppure lista vuota se l'indirizzo è nullo, vuoto o non ha corrispondenze
      */
     public List<Prenotazione> cercaPrenotazioniPerEmail(String email) {
 
@@ -806,8 +837,12 @@ public class RepoPrenotazioni {
      * Verifica se nel repository è presente almeno una prenotazione
      * associata alla proiezione indicata.
      *
-     * @param proiezione proiezione da verificare
-     * @return true se esiste almeno una prenotazione associata,
+     * <p>L'associazione viene verificata confrontando i riferimenti
+     * agli oggetti Proiezioni.
+     * </p>
+     *
+     * @param proiezione proiezione di cui verificare la presenza di prenotazioni
+     * @return true se esiste almeno una prenotazione associata alla proiezione,
      *         false altrimenti
      */
     public boolean esistonoPrenotazioniPerProiezione(Proiezioni proiezione) {
